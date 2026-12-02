@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Student Registration</h2>
+<form method="POST" action="{{ url_for('register_student') }}">
+    <label for="name">Full Name</label>
+    <input type="text" id="name" name="name" required>
+
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" required>
+
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" required>
+
+    <label for="department">Department</label>
+    <input type="text" id="department" name="department" required>
+
+    <label for="contact">Contact Number</label>
+    <input type="text" id="contact" name="contact" required>
+
+    <button type="submit">Register Student</button>
+</form>
+{% endblock %}

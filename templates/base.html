@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Examination Management Portal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="navbar">
+        <span><strong>EMP Portal</strong></span>
+        {% if session.get('user_id') %}
+            {% if session.get('user_role') == 'admin' %}
+                <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('admin_courses') }}">Courses</a>
+                <a href="{{ url_for('admin_exams') }}">Examinations</a>
+                <a href="{{ url_for('admin_examiners') }}">Examiners</a>
+            {% elif session.get('user_role') == 'examiner' %}
+                <a href="{{ url_for('examiner_dashboard') }}">Dashboard</a>
+            {% elif session.get('user_role') == 'student' %}
+                <a href="{{ url_for('student_dashboard') }}">Dashboard</a>
+            {% endif %}
+            <span>User: {{ session.get('user_name') }} ({{ session.get('user_role') }})</span>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        {% else %}
+            <a href="{{ url_for('login') }}">Login</a>
+            <a href="{{ url_for('register_student') }}">Student Register</a>
+            <a href="{{ url_for('register_examiner') }}">Examiner Register</a>
+        {% endif %}
+    </div>
+
+    <div class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        
+    </div>
+</body>
+</html>
