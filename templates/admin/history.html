@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Historical Examination Data</h2>
+
+<h3>Closed / Completed Examinations</h3>
+<table>
+    <tr><th>ID</th><th>Course</th><th>Name</th><th>Type</th><th>Booking End</th><th>Status</th></tr>
+    {% for exam in past_exams %}
+    <tr>
+        <td>{{ exam.id }}</td>
+        <td>{{ exam.course.code }}</td>
+        <td>{{ exam.name }}</td>
+        <td>{{ exam.exam_type }}</td>
+        <td>{{ exam.slot_booking_end }}</td>
+        <td>{{ exam.status }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<h3>All Slots Log</h3>
+<table>
+    <tr><th>Slot ID</th><th>Exam</th><th>Examiner</th><th>Date</th><th>Seats Left</th><th>Status</th></tr>
+    {% for slot in all_slots %}
+    <tr>
+        <td>{{ slot.id }}</td>
+        <td>{{ slot.examination.name }}</td>
+        <td>{{ slot.examiner.name }}</td>
+        <td>{{ slot.date }}</td>
+        <td>{{ slot.available_seats }} / {{ slot.max_capacity }}</td>
+        <td>{{ slot.status }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<h3>All Bookings &amp; Results Log</h3>
+<table>
+    <tr><th>ID</th><th>Student</th><th>Exam</th><th>Date</th><th>Status</th><th>Marks</th><th>Remarks</th></tr>
+    {% for b in all_bookings %}
+    <tr>
+        <td>{{ b.id }}</td>
+        <td>{{ b.student.name }}</td>
+        <td>{{ b.slot.examination.name }}</td>
+        <td>{{ b.slot.date }}</td>
+        <td>{{ b.status }}</td>
+        <td>{{ b.marks if b.evaluated else '-' }}</td>
+        <td>{{ b.remarks if b.evaluated else '-' }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

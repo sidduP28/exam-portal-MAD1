@@ -14,10 +14,21 @@
                 <a href="{{ url_for('admin_courses') }}">Courses</a>
                 <a href="{{ url_for('admin_exams') }}">Examinations</a>
                 <a href="{{ url_for('admin_examiners') }}">Examiners</a>
+                <a href="{{ url_for('admin_slots') }}">Slots</a>
+                <a href="{{ url_for('admin_bookings') }}">Bookings</a>
+                <a href="{{ url_for('admin_search') }}">Search</a>
+                <a href="{{ url_for('admin_history') }}">History</a>
             {% elif session.get('user_role') == 'examiner' %}
                 <a href="{{ url_for('examiner_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('examiner_slots') }}">My Slots</a>
+                <a href="{{ url_for('examiner_bookings') }}">Booked Students</a>
             {% elif session.get('user_role') == 'student' %}
                 <a href="{{ url_for('student_dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('student_exams') }}">Find Exams</a>
+                <a href="{{ url_for('student_bookings') }}">My Bookings</a>
+                <a href="{{ url_for('student_schedule') }}">Schedule</a>
+                <a href="{{ url_for('student_results') }}">Results</a>
+                <a href="{{ url_for('student_profile') }}">Profile</a>
             {% endif %}
             <span>User: {{ session.get('user_name') }} ({{ session.get('user_role') }})</span>
             <a href="{{ url_for('logout') }}">Logout</a>
@@ -37,7 +48,9 @@
             {% endif %}
         {% endwith %}
 
+        {% block content %}
         
+        {% endblock %}
     </div>
 </body>
 </html>

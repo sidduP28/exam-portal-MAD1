@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>All Student Bookings</h2>
+
+<table>
+    <tr>
+        <th>Booking ID</th>
+        <th>Student</th>
+        <th>Examination</th>
+        <th>Examiner</th>
+        <th>Slot Date & Time</th>
+        <th>Status</th>
+        <th>Marks</th>
+        <th>Action</th>
+    </tr>
+    {% for booking in bookings %}
+    <tr>
+        <td>{{ booking.id }}</td>
+        <td>{{ booking.student.name }} (ID: {{ booking.student.id }})</td>
+        <td>{{ booking.slot.examination.course.code }} - {{ booking.slot.examination.name }}</td>
+        <td>{{ booking.slot.examiner.name }}</td>
+        <td>{{ booking.slot.date }} ({{ booking.slot.start_time }} - {{ booking.slot.end_time }})</td>
+        <td>{{ booking.status }}</td>
+        <td>{{ booking.marks if booking.evaluated else '-' }}</td>
+        <td>
+            {% if booking.status == 'Booked' %}
+                <a class="btn" href="{{ url_for('reschedule_booking', booking_id=booking.id) }}">Reschedule</a>
+            {% else %}
+                -
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,655 @@
+from flask import Flask, render_template, request, redirect, url_for, session, flash
+from werkzeug.security import generate_password_hash, check_password_hash
+from models import db, User, Course, Examination, Rubric, Slot, Booking
+from datetime import datetime, date
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'emp-secret-key-exam'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///emp.db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+db.init_app(app)
+
+#admin creation
+with app.app_context():
+    db.create_all()
+    admin = User.query.filter_by(email='admin@emp.com').first()
+    if admin is None:
+        admin_user = User(
+            name='Admin',
+            email='admin@emp.com',
+            password=generate_password_hash('admin123'),
+            role='admin',
+            status='active',
+            department='Administration',
+            contact='0000000000'
+        )
+        db.session.add(admin_user)
+        db.session.commit()
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        email = request.form['email'].strip().lower()
+        password = request.form['password']
+
+        user = User.query.filter_by(email=email).first()
+        if user is None or not check_password_hash(user.password, password):
+            flash('Invalid email or password.')
+            return redirect(url_for('login'))
+
+        if user.status == 'pending':
+            flash('Your account is pending admin approval.')
+            return redirect(url_for('login'))
+
+        if user.status == 'deactivated':
+            flash('Your account is deactivated. Contact the admin.')
+            return redirect(url_for('login'))
+
+        session['user_id'] = user.id
+        session['user_name'] = user.name
+        session['user_role'] = user.role
+
+        if user.role == 'admin':
+            return redirect(url_for('admin_dashboard'))
+        elif user.role == 'examiner':
+            return redirect(url_for('examiner_dashboard'))
+        else:
+            return redirect(url_for('student_dashboard'))
+
+    return render_template('login.html')
+
+
+
+@app.route('/')
+def home():
+    if 'user_id' in session:
+        role = session.get('user_role')
+        if role == 'admin':
+            return redirect(url_for('admin_dashboard'))
+        elif role == 'examiner':
+            return redirect(url_for('examiner_dashboard'))
+        elif role == 'student':
+            return redirect(url_for('student_dashboard'))
+    return redirect(url_for('login'))
+
+
+@app.route('/register/student', methods=['GET', 'POST'])
+def register_student():
+    if request.method == 'POST':
+        name = request.form['name'].strip()
+        email = request.form['email'].strip().lower()
+        password = request.form['password']
+        department = request.form['department'].strip()
+        contact = request.form['contact'].strip()
+
+        existing = User.query.filter_by(email=email).first()
+        if existing is not None:
+            flash('Email is already registered.')
+            return redirect(url_for('register_student'))
+
+        student = User(
+            name=name,
+            email=email,
+            password=generate_password_hash(password),
+            role='student',
+            status='active',
+            department=department,
+            contact=contact
+        )
+        db.session.add(student)
+        db.session.commit()
+        flash('Registration successful! Please log in.')
+        return redirect(url_for('login'))
+
+    return render_template('register_student.html')
+
+
+@app.route('/register/examiner', methods=['GET', 'POST'])
+def register_examiner():
+    if request.method == 'POST':
+        name = request.form['name'].strip()
+        email = request.form['email'].strip().lower()
+        password = request.form['password']
+        department = request.form['department'].strip()
+        contact = request.form['contact'].strip()
+
+        existing = User.query.filter_by(email=email).first()
+        if existing is not None:
+            flash('Email is already registered.')
+            return redirect(url_for('register_examiner'))
+
+        examiner = User(
+            name=name,
+            email=email,
+            password=generate_password_hash(password),
+            role='examiner',
+            status='pending',
+            department=department,
+            contact=contact
+        )
+        db.session.add(examiner)
+        db.session.commit()
+        flash('Registration submitted! Please wait for admin approval before logging in.')
+        return redirect(url_for('login'))
+
+    return render_template('register_examiner.html')
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    flash('You have been logged out.')
+    return redirect(url_for('login'))
+
+
+# ADMIN ROUTES====================================================================================================================================
+
+
+@app.route('/admin/dashboard')
+def admin_dashboard():
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    courses_count = Course.query.count()
+    exams_count = Examination.query.count()
+    examiners_count = User.query.filter_by(role='examiner').count()
+    students_count = User.query.filter_by(role='student').count()
+    slots_count = Slot.query.count()
+
+    return render_template(
+        'admin_dashboard.html',
+        courses_count=courses_count,
+        exams_count=exams_count,
+        examiners_count=examiners_count,
+        students_count=students_count,
+        slots_count=slots_count
+    )
+
+
+@app.route('/admin/courses', methods=['GET', 'POST'])
+def admin_courses():
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    if request.method == 'POST':
+        code = request.form['code'].strip().upper()
+        name = request.form['name'].strip()
+        description = request.form['description'].strip()
+        status = request.form['status']
+
+        existing = Course.query.filter_by(code=code).first()
+        if existing is not None:
+            flash('Course code already exists.')
+            return redirect(url_for('admin_courses'))
+
+        course = Course(
+            code=code,
+            name=name,
+            description=description,
+            status=status
+        )
+        db.session.add(course)
+        db.session.commit()
+        flash('Course created successfully.')
+        return redirect(url_for('admin_courses'))
+
+    courses = Course.query.all()
+    return render_template('admin_courses.html', courses=courses)
+
+
+
+@app.route('/admin/courses/edit/<int:course_id>', methods=['GET', 'POST'])
+def edit_course(course_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    course = Course.query.get_or_404(course_id)
+
+    if request.method == 'POST':
+        code = request.form['code'].strip().upper()
+        name = request.form['name'].strip()
+        description = request.form['description'].strip()
+        status = request.form['status']
+
+        existing = Course.query.filter_by(code=code).first()
+        if existing is not None and existing.id != course.id:
+            flash('Another course already uses that code.')
+            return redirect(url_for('edit_course', course_id=course.id))
+
+        course.code = code
+        course.name = name
+        course.description = description
+        course.status = status
+        db.session.commit()
+        flash('Course updated successfully.')
+        return redirect(url_for('admin_courses'))
+
+    return render_template('edit_course.html', course=course)
+
+
+
+@app.route('/admin/courses/delete/<int:course_id>', methods=['POST'])
+def delete_course(course_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    course = Course.query.get_or_404(course_id)
+    if len(course.examinations) > 0:
+        flash('Cannot delete course because it has examinations.')
+        return redirect(url_for('admin_courses'))
+
+    db.session.delete(course)
+    db.session.commit()
+    flash('Course deleted.')
+    return redirect(url_for('admin_courses'))
+
+
+@app.route('/admin/exams', methods=['GET', 'POST'])
+def admin_exams():
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    if request.method == 'POST':
+        course_id = int(request.form['course_id'])
+        name = request.form['name'].strip()
+        exam_type = request.form['exam_type']
+        slot_creation_start = datetime.strptime(request.form['slot_creation_start'], '%Y-%m-%d').date()
+        slot_creation_end = datetime.strptime(request.form['slot_creation_end'], '%Y-%m-%d').date()
+        slot_booking_start = datetime.strptime(request.form['slot_booking_start'], '%Y-%m-%d').date()
+        slot_booking_end = datetime.strptime(request.form['slot_booking_end'], '%Y-%m-%d').date()
+
+        if slot_creation_end < slot_creation_start:
+            flash('Slot creation end date cannot be before start date.')
+            return redirect(url_for('admin_exams'))
+
+        if slot_booking_end < slot_booking_start:
+            flash('Slot booking end date cannot be before start date.')
+            return redirect(url_for('admin_exams'))
+
+        exam = Examination(
+            course_id=course_id,
+            name=name,
+            exam_type=exam_type,
+            slot_creation_start=slot_creation_start,
+            slot_creation_end=slot_creation_end,
+            slot_booking_start=slot_booking_start,
+            slot_booking_end=slot_booking_end,
+            status='Draft'
+        )
+        db.session.add(exam)
+        db.session.commit()
+        flash('Examination created successfully.')
+        return redirect(url_for('admin_exams'))
+
+    courses = Course.query.all()
+    exams = Examination.query.all()
+    return render_template('admin_exams.html', courses=courses, exams=exams)
+
+
+@app.route('/admin/exams/edit/<int:exam_id>', methods=['GET', 'POST'])
+def edit_exam(exam_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    exam = Examination.query.get_or_404(exam_id)
+
+    if request.method == 'POST':
+        course_id = int(request.form['course_id'])
+        name = request.form['name'].strip()
+        exam_type = request.form['exam_type']
+        slot_creation_start = datetime.strptime(request.form['slot_creation_start'], '%Y-%m-%d').date()
+        slot_creation_end = datetime.strptime(request.form['slot_creation_end'], '%Y-%m-%d').date()
+        slot_booking_start = datetime.strptime(request.form['slot_booking_start'], '%Y-%m-%d').date()
+        slot_booking_end = datetime.strptime(request.form['slot_booking_end'], '%Y-%m-%d').date()
+        status = request.form['status']
+
+        if slot_creation_end < slot_creation_start:
+            flash('Slot creation end date cannot be before start date.')
+            return redirect(url_for('edit_exam', exam_id=exam.id))
+
+        if slot_booking_end < slot_booking_start:
+            flash('Slot booking end date cannot be before start date.')
+            return redirect(url_for('edit_exam', exam_id=exam.id))
+
+        exam.course_id = course_id
+        exam.name = name
+        exam.exam_type = exam_type
+        exam.slot_creation_start = slot_creation_start
+        exam.slot_creation_end = slot_creation_end
+        exam.slot_booking_start = slot_booking_start
+        exam.slot_booking_end = slot_booking_end
+        exam.status = status
+        db.session.commit()
+        flash('Examination updated successfully.')
+        return redirect(url_for('admin_exams'))
+
+    courses = Course.query.all()
+    return render_template('edit_exam.html', exam=exam, courses=courses)
+
+@app.route('/admin/exams/delete/<int:exam_id>', methods=['POST'])
+def delete_exam(exam_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    exam = Examination.query.get_or_404(exam_id)
+    if exam.status == 'Completed':
+        flash('Cannot delete a completed examination.')
+        return redirect(url_for('admin_exams'))
+    
+    for slot in exam.slots:
+        for booking in slot.bookings:
+            db.session.delete(booking)
+        db.session.delete(slot)
+
+    for rubric in exam.rubrics:
+        db.session.delete(rubric)
+
+    db.session.delete(exam)
+    db.session.commit()
+    flash('Examination deleted along with its slots and bookings.')
+    return redirect(url_for('admin_exams'))
+
+
+@app.route('/admin/exams/status/<int:exam_id>', methods=['POST'])
+def change_exam_status(exam_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    exam = Examination.query.get_or_404(exam_id)
+    action = request.form['action']
+
+    if action == 'open_creation':
+        exam.status = 'Slot Creation'
+        flash('Slot creation opened for ' + exam.name + '.')
+    elif action == 'close_creation':
+        exam.status = 'Closed'
+        flash('Slot creation closed for ' + exam.name + '.')
+    elif action == 'open_booking':
+        exam.status = 'Booking Open'
+        flash('Student booking opened for ' + exam.name + '.')
+    elif action == 'close_booking':
+        exam.status = 'Closed'
+        flash('Student booking closed for ' + exam.name + '.')
+    elif action == 'complete':
+        exam.status = 'Completed'
+        flash('Examination marked as Completed.')
+
+    db.session.commit()
+    return redirect(url_for('admin_exams'))
+
+
+@app.route('/admin/exams/<int:exam_id>/rubrics', methods=['GET', 'POST'])
+def admin_rubrics(exam_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    exam = Examination.query.get_or_404(exam_id)
+
+    if request.method == 'POST':
+        criterion_name = request.form['criterion_name'].strip()
+        max_marks = int(request.form['max_marks'])
+        weightage = int(request.form['weightage'])
+        description = request.form['description'].strip()
+
+        rubric = Rubric(
+            examination_id=exam.id,
+            criterion_name=criterion_name,
+            max_marks=max_marks,
+            weightage=weightage,
+            description=description
+        )
+        db.session.add(rubric)
+        db.session.commit()
+        flash('Rubric criterion added.')
+        return redirect(url_for('admin_rubrics', exam_id=exam.id))
+
+    rubrics = Rubric.query.filter_by(examination_id=exam.id).all()
+    return render_template('admin_rubrics.html', exam=exam, rubrics=rubrics)
+
+
+@app.route('/admin/rubrics/edit/<int:rubric_id>', methods=['GET', 'POST'])
+def edit_rubric(rubric_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    rubric = Rubric.query.get_or_404(rubric_id)
+
+    if request.method == 'POST':
+        rubric.criterion_name = request.form['criterion_name'].strip()
+        rubric.max_marks = int(request.form['max_marks'])
+        rubric.weightage = int(request.form['weightage'])
+        rubric.description = request.form['description'].strip()
+        db.session.commit()
+        flash('Rubric updated.')
+        return redirect(url_for('admin_rubrics', exam_id=rubric.examination_id))
+
+    return render_template('edit_rubric.html', rubric=rubric)
+
+@app.route('/admin/rubrics/delete/<int:rubric_id>', methods=['POST'])
+def delete_rubric(rubric_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    rubric = Rubric.query.get_or_404(rubric_id)
+    exam_id = rubric.examination_id
+    db.session.delete(rubric)
+    db.session.commit()
+    flash('Rubric deleted.')
+    return redirect(url_for('admin_rubrics', exam_id=exam_id))
+
+
+@app.route('/admin/examiners')
+def admin_examiners():
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    examiners = User.query.filter_by(role='examiner').all()
+    return render_template('admin_examiners.html', examiners=examiners)
+
+
+@app.route('/admin/examiners/approve/<int:user_id>', methods=['POST'])
+def approve_examiner(user_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    examiner = User.query.get_or_404(user_id)
+    if examiner.role == 'examiner':
+        examiner.status = 'active'
+        db.session.commit()
+        flash('Examiner ' + examiner.name + ' approved.')
+    return redirect(url_for('admin_examiners'))
+
+
+@app.route('/admin/examiners/deactivate/<int:user_id>', methods=['POST'])
+def deactivate_examiner(user_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    examiner = User.query.get_or_404(user_id)
+    if examiner.role == 'examiner':
+        examiner.status = 'deactivated'
+        db.session.commit()
+        flash('Examiner ' + examiner.name + ' deactivated.')
+    return redirect(url_for('admin_examiners'))
+
+
+@app.route('/admin/slots')
+def admin_slots():
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    slots = Slot.query.all()
+    examiners = User.query.filter_by(role='examiner', status='active').all()
+    return render_template('admin_slots.html', slots=slots, examiners=examiners)
+
+
+@app.route('/admin/slots/change_examiner/<int:slot_id>', methods=['POST'])
+def change_slot_examiner(slot_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    slot = Slot.query.get_or_404(slot_id)
+    new_examiner_id = int(request.form['examiner_id'])
+    examiner = User.query.get_or_404(new_examiner_id)
+
+    if examiner.role != 'examiner' or examiner.status != 'active':
+        flash('Please choose an active examiner.')
+        return redirect(url_for('admin_slots'))
+
+    slot.examiner_id = examiner.id
+    db.session.commit()
+    flash('Examiner changed to ' + examiner.name + '.')
+    return redirect(url_for('admin_slots'))
+
+@app.route('/admin/bookings/reschedule/<int:booking_id>', methods=['GET', 'POST'])
+def reschedule_booking(booking_id):
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    booking = Booking.query.get_or_404(booking_id)
+    if booking.status != 'Booked':
+        flash('Only active Booked records can be rescheduled.')
+        return redirect(url_for('admin_bookings'))
+
+    old_slot = booking.slot
+    all_exam_slots = Slot.query.filter_by(examination_id=old_slot.examination_id).all()
+    available_slots = []
+    for s in all_exam_slots:
+        if s.id != old_slot.id and s.status == 'Available' and s.available_seats > 0:
+            available_slots.append(s)
+
+    if request.method == 'POST':
+        new_slot_id = int(request.form['new_slot_id'])
+        new_slot = Slot.query.get_or_404(new_slot_id)
+
+        if new_slot.examination_id != old_slot.examination_id or new_slot.id == old_slot.id:
+            flash('Invalid target slot selected.')
+            return redirect(url_for('reschedule_booking', booking_id=booking.id))
+
+        if new_slot.status != 'Available' or new_slot.available_seats <= 0:
+            flash('Target slot has no available seats.')
+            return redirect(url_for('reschedule_booking', booking_id=booking.id))
+
+        old_slot.available_seats = old_slot.available_seats + 1
+        if old_slot.available_seats > old_slot.max_capacity:
+            old_slot.available_seats = old_slot.max_capacity
+        if old_slot.status == 'Full' and old_slot.available_seats > 0:
+            old_slot.status = 'Available'
+
+        new_slot.available_seats = new_slot.available_seats - 1
+        if new_slot.available_seats == 0:
+            new_slot.status = 'Full'
+
+        booking.slot_id = new_slot.id
+        db.session.commit()
+        flash('Booking rescheduled successfully.')
+        return redirect(url_for('admin_bookings'))
+
+    return render_template('reschedule_booking.html', booking=booking, available_slots=available_slots)
+
+
+@app.route('/admin/search')
+def admin_search():
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    q = request.args.get('q', '').strip()
+    students = []
+    examiners = []
+    exams = []
+
+    if q != '':
+        q_lower = q.lower()
+        all_students = User.query.filter_by(role='student').all()
+        for student in all_students:
+            if q_lower in student.name.lower() or (q.isdigit() and student.id == int(q)):
+                students.append(student)
+
+        all_examiners = User.query.filter_by(role='examiner').all()
+        for examiner in all_examiners:
+            if q_lower in examiner.name.lower() or (q.isdigit() and examiner.id == int(q)):
+                examiners.append(examiner)
+
+        all_exams = Examination.query.all()
+        for exam in all_exams:
+            if q_lower in exam.name.lower() or (q.isdigit() and exam.id == int(q)):
+                exams.append(exam)
+
+    return render_template(
+        'admin_search.html',
+        q=q,
+        students=students,
+        examiners=examiners,
+        exams=exams
+    )
+
+
+@app.route('/admin/history')
+def admin_history():
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    today = date.today()
+    all_exams = Examination.query.all()
+    past_exams = []
+    for exam in all_exams:
+        if exam.status in ('Closed', 'Completed') or exam.slot_booking_end < today:
+            past_exams.append(exam)
+
+    all_slots = Slot.query.all()
+    all_bookings = Booking.query.all()
+    return render_template(
+        'admin_history.html',
+        past_exams=past_exams,
+        all_slots=all_slots,
+        all_bookings=all_bookings
+    )
+
+@app.route('/admin/bookings')
+def admin_bookings():
+    if 'user_id' not in session or session.get('user_role') != 'admin':
+        flash('Please log in as admin to view this page.')
+        return redirect(url_for('login'))
+
+    bookings = Booking.query.all()
+    return render_template('admin_bookings.html', bookings=bookings)
+
+
+@app.route('/examiner/dashboard')
+def examiner_dashboard():
+    if 'user_id' not in session or session.get('user_role') != 'examiner':
+        flash('Please log in as examiner to view this page.')
+        return redirect(url_for('login'))
+    return render_template('examiner_dashboard.html')
+
+
+@app.route('/student/dashboard')
+def student_dashboard():
+    if 'user_id' not in session or session.get('user_role') != 'student':
+        flash('Please log in as student to view this page.')
+        return redirect(url_for('login'))
+    return render_template('student_dashboard.html')
+
+if __name__ == '__main__':
+    app.run(debug=True)

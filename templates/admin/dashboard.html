@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Admin Dashboard</h2>
+<p>Welcome, {{ session.get('user_name') }}!</p>
+
+<table>
+    <tr>
+        <th>Category</th>
+        <th>Total Count</th>
+        <th>Action</th>
+    </tr>
+    <tr>
+        <td>Courses</td>
+        <td>{{ courses_count }}</td>
+        <td><a href="{{ url_for('admin_courses') }}">Manage Courses</a></td>
+    </tr>
+    <tr>
+        <td>Examinations</td>
+        <td>{{ exams_count }}</td>
+        <td><a href="{{ url_for('admin_exams') }}">Manage Examinations</a></td>
+    </tr>
+    <tr>
+        <td>Examiners</td>
+        <td>{{ examiners_count }}</td>
+        <td><a href="{{ url_for('admin_examiners') }}">Manage Examiners</a></td>
+    </tr>
+    <tr>
+        <td>Students</td>
+        <td>{{ students_count }}</td>
+        <td><a href="{{ url_for('admin_search') }}">Search Students</a></td>
+    </tr>
+    <tr>
+        <td>Examination Slots</td>
+        <td>{{ slots_count }}</td>
+        <td><a href="{{ url_for('admin_slots') }}">View All Slots</a></td>
+    </tr>
+</table>
+
+<p>
+    <a class="btn" href="{{ url_for('admin_bookings') }}">View All Bookings</a>
+    <a class="btn" href="{{ url_for('admin_search') }}">Search Portal</a>
+    <a class="btn" href="{{ url_for('admin_history') }}">Historical Data</a>
+</p>
+{% endblock %}

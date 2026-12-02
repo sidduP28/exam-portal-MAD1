@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Search Students, Examiners, and Examinations</h2>
+
+<form method="GET" action="{{ url_for('admin_search') }}">
+    <label for="q">Search by Name or ID</label>
+    <input type="text" id="q" name="q" value="{{ q }}" required>
+    <button type="submit">Search</button>
+</form>
+
+{% if q %}
+    <h3>Matching Students ({{ students|length }})</h3>
+    <table>
+        <tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Status</th></tr>
+        {% for s in students %}
+        <tr><td>{{ s.id }}</td><td>{{ s.name }}</td><td>{{ s.email }}</td><td>{{ s.department }}</td><td>{{ s.status }}</td></tr>
+        {% endfor %}
+    </table>
+
+    <h3>Matching Examiners ({{ examiners|length }})</h3>
+    <table>
+        <tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Status</th></tr>
+        {% for e in examiners %}
+        <tr><td>{{ e.id }}</td><td>{{ e.name }}</td><td>{{ e.email }}</td><td>{{ e.department }}</td><td>{{ e.status }}</td></tr>
+        {% endfor %}
+    </table>
+
+    <h3>Matching Examinations ({{ exams|length }})</h3>
+    <table>
+        <tr><th>ID</th><th>Course</th><th>Name</th><th>Type</th><th>Status</th></tr>
+        {% for ex in exams %}
+        <tr><td>{{ ex.id }}</td><td>{{ ex.course.code }}</td><td>{{ ex.name }}</td><td>{{ ex.exam_type }}</td><td>{{ ex.status }}</td></tr>
+        {% endfor %}
+    </table>
+{% endif %}
+{% endblock %}
