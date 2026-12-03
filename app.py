@@ -58,7 +58,7 @@ def login():
         else:
             return redirect(url_for('student_dashboard'))
 
-    return render_template('login.html')
+    return render_template('auth/login.html')
 
 
 
@@ -103,7 +103,7 @@ def register_student():
         flash('Registration successful! Please log in.')
         return redirect(url_for('login'))
 
-    return render_template('register_student.html')
+    return render_template('auth/register_student.html')
 
 
 @app.route('/register/examiner', methods=['GET', 'POST'])
@@ -134,7 +134,7 @@ def register_examiner():
         flash('Registration submitted! Please wait for admin approval before logging in.')
         return redirect(url_for('login'))
 
-    return render_template('register_examiner.html')
+    return render_template('auth/register_examiner.html')
 
 
 @app.route('/logout')
@@ -160,7 +160,7 @@ def admin_dashboard():
     slots_count = Slot.query.count()
 
     return render_template(
-        'admin_dashboard.html',
+        'admin/dashboard.html',
         courses_count=courses_count,
         exams_count=exams_count,
         examiners_count=examiners_count,
@@ -198,7 +198,7 @@ def admin_courses():
         return redirect(url_for('admin_courses'))
 
     courses = Course.query.all()
-    return render_template('admin_courses.html', courses=courses)
+    return render_template('admin/courses.html', courses=courses)
 
 
 
@@ -229,7 +229,7 @@ def edit_course(course_id):
         flash('Course updated successfully.')
         return redirect(url_for('admin_courses'))
 
-    return render_template('edit_course.html', course=course)
+    return render_template('admin/edit_course.html', course=course)
 
 
 
@@ -290,7 +290,7 @@ def admin_exams():
 
     courses = Course.query.all()
     exams = Examination.query.all()
-    return render_template('admin_exams.html', courses=courses, exams=exams)
+    return render_template('admin/exams.html', courses=courses, exams=exams)
 
 
 @app.route('/admin/exams/edit/<int:exam_id>', methods=['GET', 'POST'])
@@ -332,7 +332,7 @@ def edit_exam(exam_id):
         return redirect(url_for('admin_exams'))
 
     courses = Course.query.all()
-    return render_template('edit_exam.html', exam=exam, courses=courses)
+    return render_template('admin/edit_exam.html', exam=exam, courses=courses)
 
 @app.route('/admin/exams/delete/<int:exam_id>', methods=['POST'])
 def delete_exam(exam_id):
@@ -415,7 +415,7 @@ def admin_rubrics(exam_id):
         return redirect(url_for('admin_rubrics', exam_id=exam.id))
 
     rubrics = Rubric.query.filter_by(examination_id=exam.id).all()
-    return render_template('admin_rubrics.html', exam=exam, rubrics=rubrics)
+    return render_template('admin/rubrics.html', exam=exam, rubrics=rubrics)
 
 
 @app.route('/admin/rubrics/edit/<int:rubric_id>', methods=['GET', 'POST'])
@@ -435,7 +435,7 @@ def edit_rubric(rubric_id):
         flash('Rubric updated.')
         return redirect(url_for('admin_rubrics', exam_id=rubric.examination_id))
 
-    return render_template('edit_rubric.html', rubric=rubric)
+    return render_template('admin/edit_rubric.html', rubric=rubric)
 
 @app.route('/admin/rubrics/delete/<int:rubric_id>', methods=['POST'])
 def delete_rubric(rubric_id):
@@ -458,7 +458,7 @@ def admin_examiners():
         return redirect(url_for('login'))
 
     examiners = User.query.filter_by(role='examiner').all()
-    return render_template('admin_examiners.html', examiners=examiners)
+    return render_template('admin/examiners.html', examiners=examiners)
 
 
 @app.route('/admin/examiners/approve/<int:user_id>', methods=['POST'])
@@ -497,7 +497,7 @@ def admin_slots():
 
     slots = Slot.query.all()
     examiners = User.query.filter_by(role='examiner', status='active').all()
-    return render_template('admin_slots.html', slots=slots, examiners=examiners)
+    return render_template('admin/slots.html', slots=slots, examiners=examiners)
 
 
 @app.route('/admin/slots/change_examiner/<int:slot_id>', methods=['POST'])
@@ -564,7 +564,7 @@ def reschedule_booking(booking_id):
         flash('Booking rescheduled successfully.')
         return redirect(url_for('admin_bookings'))
 
-    return render_template('reschedule_booking.html', booking=booking, available_slots=available_slots)
+    return render_template('admin/reschedule_booking.html', booking=booking, available_slots=available_slots)
 
 
 @app.route('/admin/search')
@@ -596,7 +596,7 @@ def admin_search():
                 exams.append(exam)
 
     return render_template(
-        'admin_search.html',
+        'admin/search.html',
         q=q,
         students=students,
         examiners=examiners,
@@ -620,7 +620,7 @@ def admin_history():
     all_slots = Slot.query.all()
     all_bookings = Booking.query.all()
     return render_template(
-        'admin_history.html',
+        'admin/history.html',
         past_exams=past_exams,
         all_slots=all_slots,
         all_bookings=all_bookings
@@ -633,7 +633,10 @@ def admin_bookings():
         return redirect(url_for('login'))
 
     bookings = Booking.query.all()
-    return render_template('admin_bookings.html', bookings=bookings)
+    return render_template('admin/bookings.html', bookings=bookings)
+
+
+#examiner routes====================================================================================================================================
 
 
 @app.route('/examiner/dashboard')
@@ -641,7 +644,230 @@ def examiner_dashboard():
     if 'user_id' not in session or session.get('user_role') != 'examiner':
         flash('Please log in as examiner to view this page.')
         return redirect(url_for('login'))
-    return render_template('examiner_dashboard.html')
+
+    examiner_id = session['user_id']
+    slots = Slot.query.filter_by(examiner_id=examiner_id).all()
+    slots_count = len(slots)
+    booked_count = 0
+    pending_evals_count = 0
+
+    for slot in slots:
+        for booking in slot.bookings:
+            if booking.status == 'Booked' or booking.status == 'Completed':
+                booked_count = booked_count + 1
+            if booking.status == 'Booked' and not booking.evaluated:
+                pending_evals_count = pending_evals_count + 1
+
+    return render_template(
+        'examiner/dashboard.html',
+        slots_count=slots_count,
+        booked_count=booked_count,
+        pending_evals_count=pending_evals_count
+    )
+
+@app.route('/examiner/slots', methods=['GET', 'POST'])
+def examiner_slots():
+    if 'user_id' not in session or session.get('user_role') != 'examiner':
+        flash('Please log in as examiner to view this page.')
+        return redirect(url_for('login'))
+
+    today = date.today()
+    examiner_id = session['user_id']
+
+    if request.method == 'POST':
+        examination_id = int(request.form['examination_id'])
+        slot_date = datetime.strptime(request.form['date'], '%Y-%m-%d').date()
+        start_time = request.form['start_time'].strip()
+        end_time = request.form['end_time'].strip()
+        max_capacity = int(request.form['max_capacity'])
+
+        exam = Examination.query.get_or_404(examination_id)
+
+        if exam.status != 'Slot Creation' or today < exam.slot_creation_start or today > exam.slot_creation_end:
+            flash('Slot can not be created.')
+            return redirect(url_for('examiner_slots'))
+
+        if end_time <= start_time:
+            flash('End time must be after start time.')
+            return redirect(url_for('examiner_slots'))
+
+        if max_capacity < 1:
+            flash('Maximum capacity must be at least 1.')
+            return redirect(url_for('examiner_slots'))
+
+        slot = Slot(
+            examination_id=exam.id,
+            examiner_id=examiner_id,
+            date=slot_date,
+            start_time=start_time,
+            end_time=end_time,
+            max_capacity=max_capacity,
+            available_seats=max_capacity,
+            status='Available'
+        )
+        db.session.add(slot)
+        db.session.commit()
+        flash('Slot created successfully.')
+        return redirect(url_for('examiner_slots'))
+
+    all_exams = Examination.query.all()
+    open_exams = []
+    for exam in all_exams:
+        if exam.status == 'Slot Creation' and exam.slot_creation_start <= today <= exam.slot_creation_end:
+            open_exams.append(exam)
+
+    slots = Slot.query.filter_by(examiner_id=examiner_id).all()
+    return render_template('examiner/slots.html', open_exams=open_exams, slots=slots, today=today)
+
+
+@app.route('/examiner/slots/edit/<int:slot_id>', methods=['GET', 'POST'])
+def edit_slot(slot_id):
+    if 'user_id' not in session or session.get('user_role') != 'examiner':
+        flash('Please log in as examiner to view this page.')
+        return redirect(url_for('login'))
+
+    slot = Slot.query.get_or_404(slot_id)
+    if slot.examiner_id != session['user_id']:
+        flash('You can only edit your own slots.')
+        return redirect(url_for('examiner_slots'))
+
+    today = date.today()
+    exam = slot.examination
+    if today >= exam.slot_booking_start or exam.status in ('Booking Open', 'Closed', 'Completed'):
+        flash('Slots cannot be edited once booking starts.')
+        return redirect(url_for('examiner_slots'))
+
+    for booking in slot.bookings:
+        if booking.status != 'Cancelled':
+            flash('Cannot edit a slot that already has active bookings.')
+            return redirect(url_for('examiner_slots'))
+
+    if request.method == 'POST':
+        slot_date = datetime.strptime(request.form['date'], '%Y-%m-%d').date()
+        start_time = request.form['start_time'].strip()
+        end_time = request.form['end_time'].strip()
+        max_capacity = int(request.form['max_capacity'])
+
+        if end_time <= start_time:
+            flash('End time must be after start time.')
+            return redirect(url_for('edit_slot', slot_id=slot.id))
+
+        if max_capacity < 1:
+            flash('Maximum capacity must be at least 1.')
+            return redirect(url_for('edit_slot', slot_id=slot.id))
+
+        slot.date = slot_date
+        slot.start_time = start_time
+        slot.end_time = end_time
+        slot.max_capacity = max_capacity
+        slot.available_seats = max_capacity
+        db.session.commit()
+        flash('Slot updated successfully.')
+        return redirect(url_for('examiner_slots'))
+
+    return render_template('examiner/edit_slot.html', slot=slot)
+
+
+@app.route('/examiner/slots/delete/<int:slot_id>', methods=['POST'])
+def delete_slot(slot_id):
+    if 'user_id' not in session or session.get('user_role') != 'examiner':
+        flash('Please log in as examiner to view this page.')
+        return redirect(url_for('login'))
+
+    slot = Slot.query.get_or_404(slot_id)
+    if slot.examiner_id != session['user_id']:
+        flash('You can only delete your own slots.')
+        return redirect(url_for('examiner_slots'))
+
+    today = date.today()
+    exam = slot.examination
+    if today >= exam.slot_booking_start or exam.status in ('Booking Open', 'Closed', 'Completed'):
+        flash('Slots cannot be deleted once booking starts.')
+        return redirect(url_for('examiner_slots'))
+
+    for booking in slot.bookings:
+        if booking.status != 'Cancelled':
+            flash('Cannot delete a slot that has active bookings.')
+            return redirect(url_for('examiner_slots'))
+
+    for booking in slot.bookings:
+        db.session.delete(booking)
+
+    db.session.delete(slot)
+    db.session.commit()
+    flash('Slot deleted.')
+    return redirect(url_for('examiner_slots'))
+
+@app.route('/examiner/bookings')
+def examiner_bookings():
+    if 'user_id' not in session or session.get('user_role') != 'examiner':
+        flash('Please log in as examiner to view this page.')
+        return redirect(url_for('login'))
+
+    examiner_id = session['user_id']
+    slot_id = request.args.get('slot_id', '').strip()
+    slots = Slot.query.filter_by(examiner_id=examiner_id).all()
+    bookings = []
+
+    for slot in slots:
+        if slot_id == '' or str(slot.id) == slot_id:
+            for booking in slot.bookings:
+                bookings.append(booking)
+
+    return render_template('examiner/bookings.html', bookings=bookings, slot_id_filter=slot_id)
+
+
+
+@app.route('/examiner/evaluate/<int:booking_id>', methods=['GET', 'POST'])
+def evaluate_booking(booking_id):
+    if 'user_id' not in session or session.get('user_role') != 'examiner':
+        flash('Please log in as examiner to view this page.')
+        return redirect(url_for('login'))
+
+    booking = Booking.query.get_or_404(booking_id)
+    if booking.slot.examiner_id != session['user_id']:
+        flash('You can only evaluate students in your own slots.')
+        return redirect(url_for('examiner_bookings'))
+
+    if booking.status == 'Cancelled':
+        flash('Cannot evaluate a cancelled booking.')
+        return redirect(url_for('examiner_bookings'))
+
+    rubrics = Rubric.query.filter_by(examination_id=booking.slot.examination_id).all()
+
+    if request.method == 'POST':
+        remarks_text = request.form['remarks'].strip()
+        total_marks = 0.0
+
+        if len(rubrics) > 0:
+            parts = []
+            for rubric in rubrics:
+                field_name = 'rubric_' + str(rubric.id)
+                score = float(request.form[field_name])
+                if score < 0 or score > rubric.max_marks:
+                    flash('Marks for ' + rubric.criterion_name + ' must be between 0 and ' + str(rubric.max_marks) + '.')
+                    return redirect(url_for('evaluate_booking', booking_id=booking.id))
+                total_marks = total_marks + score
+                parts.append(rubric.criterion_name + ': ' + str(score) + '/' + str(rubric.max_marks))
+
+            booking.marks = total_marks
+            booking.remarks = 'Rubric Scores: ' + ', '.join(parts) + ' | Remarks: ' + remarks_text
+        else:
+            total_marks = float(request.form['total_marks'])
+            if total_marks < 0:
+                flash('Total marks cannot be negative.')
+                return redirect(url_for('evaluate_booking', booking_id=booking.id))
+            booking.marks = total_marks
+            booking.remarks = remarks_text
+
+        booking.evaluated = True
+        booking.status = 'Completed'
+        db.session.commit()
+        flash('Evaluation submitted successfully.')
+        return redirect(url_for('examiner_bookings'))
+
+    return render_template('examiner/evaluate_booking.html', booking=booking, rubrics=rubrics)
+
 
 
 @app.route('/student/dashboard')

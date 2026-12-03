@@ -8,12 +8,12 @@
 
     <label for="password">Password</label>
     <input type="password" id="password" name="password" required>
-
+    <br>
     <button type="submit">Login</button>
 </form>
 
 <p>
-    New Student? <a href="{{ url_for('register_student') }}">Register as Student</a><br>
+    New Student? <a href="{{ url_for('register_student') }}">Register as Student</a><br><br>
     New Examiner? <a href="{{ url_for('register_examiner') }}">Register as Examiner</a>
 </p>
 {% endblock %}

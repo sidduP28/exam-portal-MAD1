@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Students Booked in My Slots</h2>
+{% if slot_id_filter %}
+<p>Showing bookings for Slot #{{ slot_id_filter }}. <a href="{{ url_for('examiner_bookings') }}">Show All</a></p>
+{% endif %}
+
+<table>
+    <tr>
+        <th>Booking ID</th>
+        <th>Student</th>
+        <th>Email</th>
+        <th>Examination</th>
+        <th>Slot Date & Time</th>
+        <th>Status</th>
+        <th>Evaluated</th>
+        <th>Marks</th>
+        <th>Action</th>
+    </tr>
+    {% for booking in bookings %}
+    <tr>
+        <td>{{ booking.id }}</td>
+        <td>{{ booking.student.name }}</td>
+        <td>{{ booking.student.email }}</td>
+        <td>{{ booking.slot.examination.name }}</td>
+        <td>{{ booking.slot.date }} ({{ booking.slot.start_time }} - {{ booking.slot.end_time }})</td>
+        <td>{{ booking.status }}</td>
+        <td>{{ 'Yes' if booking.evaluated else 'No' }}</td>
+        <td>{{ booking.marks if booking.evaluated else '-' }}</td>
+        <td>
+            {% if booking.status == 'Booked' %}
+                <a class="btn" href="{{ url_for('evaluate_booking', booking_id=booking.id) }}">Evaluate</a>
+            {% elif booking.evaluated %}
+                <a class="btn" href="{{ url_for('evaluate_booking', booking_id=booking.id) }}">Update Marks</a>
+            {% else %}
+                -
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Examiner Dashboard</h2>
+<p>Welcome, {{ session.get('user_name') }}!</p>
+
+<table>
+    <tr>
+        <th>Metric</th>
+        <th>Count</th>
+        <th>Action</th>
+    </tr>
+    <tr>
+        <td>Slots Created</td>
+        <td>{{ slots_count }}</td>
+        <td><a href="{{ url_for('examiner_slots') }}">Manage Slots</a></td>
+    </tr>
+    <tr>
+        <td>Students Booked</td>
+        <td>{{ booked_count }}</td>
+        <td><a href="{{ url_for('examiner_bookings') }}">View Booked Students</a></td>
+    </tr>
+    <tr>
+        <td>Pending Evaluations</td>
+        <td>{{ pending_evals_count }}</td>
+        <td><a href="{{ url_for('examiner_bookings') }}">Evaluate Students</a></td>
+    </tr>
+</table>
+{% endblock %}
