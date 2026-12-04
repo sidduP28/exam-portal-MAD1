@@ -264,6 +264,7 @@ def admin_exams():
         slot_creation_end = datetime.strptime(request.form['slot_creation_end'], '%Y-%m-%d').date()
         slot_booking_start = datetime.strptime(request.form['slot_booking_start'], '%Y-%m-%d').date()
         slot_booking_end = datetime.strptime(request.form['slot_booking_end'], '%Y-%m-%d').date()
+        examiner_id=int(request.form['examiner_id'])
 
         if slot_creation_end < slot_creation_start:
             flash('Slot creation end date cannot be before start date.')
@@ -281,16 +282,17 @@ def admin_exams():
             slot_creation_end=slot_creation_end,
             slot_booking_start=slot_booking_start,
             slot_booking_end=slot_booking_end,
-            status='Draft'
+            status='Draft',
+            examiner_id=examiner_id
         )
         db.session.add(exam)
         db.session.commit()
         flash('Examination created successfully.')
         return redirect(url_for('admin_exams'))
-
+    examiners = User.query.filter_by(role='examiner',status = 'active').all()
     courses = Course.query.all()
     exams = Examination.query.all()
-    return render_template('admin/exams.html', courses=courses, exams=exams)
+    return render_template('admin/exams.html', courses=courses, exams=exams,examiners=examiners)
 
 
 @app.route('/admin/exams/edit/<int:exam_id>', methods=['GET', 'POST'])
@@ -494,10 +496,10 @@ def admin_slots():
     if 'user_id' not in session or session.get('user_role') != 'admin':
         flash('Please log in as admin to view this page.')
         return redirect(url_for('login'))
-
+    exams=Examination.query.all()
     slots = Slot.query.all()
     examiners = User.query.filter_by(role='examiner', status='active').all()
-    return render_template('admin/slots.html', slots=slots, examiners=examiners)
+    return render_template('admin/slots.html', slots=slots, examiners=examiners,exams=exams)
 
 
 @app.route('/admin/slots/change_examiner/<int:slot_id>', methods=['POST'])
@@ -710,7 +712,7 @@ def examiner_slots():
         flash('Slot created successfully.')
         return redirect(url_for('examiner_slots'))
 
-    all_exams = Examination.query.all()
+    all_exams = Examination.query.filter_by(examiner_id=examiner_id)
     open_exams = []
     for exam in all_exams:
         if exam.status == 'Slot Creation' and exam.slot_creation_start <= today <= exam.slot_creation_end:

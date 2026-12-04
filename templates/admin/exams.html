@@ -13,6 +13,8 @@
         <th>Creation Dates</th>
         <th>Booking Dates</th>
         <th>Status</th>
+        <th>Examiner</th>
+        <th>Slots</th>
         <th>Actions</th>
     </tr>
     {% for exam in exams %}
@@ -24,6 +26,18 @@
         <td>{{ exam.slot_creation_start }} to {{ exam.slot_creation_end }}</td>
         <td>{{ exam.slot_booking_start }} to {{ exam.slot_booking_end }}</td>
         <td>{{ exam.status }}</td>
+        <td>{{ exam.examiner.name }}</td>
+        <td>
+            {% for slot in exam.slots %}
+                {{ slot.date }} ||
+                    {{ slot.start_time }} - {{ slot.end_time }} ||
+                Seats: {{ slot.available_seats }}/{{ slot.max_capacity }}
+
+            {% else %}
+                No slots yet
+            {% endfor %}
+        </td>
+        
         <td>
             <a class="btn" href="{{ url_for('admin_rubrics', exam_id=exam.id) }}">Rubrics</a>
             <a class="btn" href="{{ url_for('edit_exam', exam_id=exam.id) }}">Edit</a>
@@ -82,7 +96,16 @@
 
     <label for="slot_booking_end">Slot Booking End Date</label>
     <input type="date" id="slot_booking_end" name="slot_booking_end" required>
+    <label for="examiner_id">Examiner</label>
+    <select id="examiner_id" name="examiner_id" required>
+    <option value="">Select Examiner</option>
+    {% for examiner in examiners %}
+        <option value="{{ examiner.id }}">
+            {{ examiner.name }}
+        </option>
+    {% endfor %}
 
+</select>
     <button type="submit">Create Examination</button>
 </form>
 {% endblock %}

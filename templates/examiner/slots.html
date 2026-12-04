@@ -4,7 +4,7 @@
 <h2>My Examination Slots</h2>
 
 <h3>Create New Slot</h3>
-{% if open_exams %}
+{% if open_exams  %}
 <form method="POST" action="{{ url_for('examiner_slots') }}">
     <label for="examination_id">Examination (Open for Slot Creation)</label>
     <select id="examination_id" name="examination_id" required>

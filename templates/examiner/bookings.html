@@ -2,6 +2,7 @@
 
 {% block content %}
 <h2>Students Booked in My Slots</h2>
+
 {% if slot_id_filter %}
 <p>Showing bookings for Slot #{{ slot_id_filter }}. <a href="{{ url_for('examiner_bookings') }}">Show All</a></p>
 {% endif %}

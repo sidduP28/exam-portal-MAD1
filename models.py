@@ -38,7 +38,8 @@ class Examination(db.Model):
     slot_booking_start = db.Column(db.Date, nullable=False)
     slot_booking_end = db.Column(db.Date, nullable=False)
     status = db.Column(db.String(30), nullable=False, default='Draft')
-
+    examiner_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
+    examiner = db.relationship('User', backref='examinations')
     rubrics = db.relationship('Rubric', backref='examination')
     slots = db.relationship('Slot', backref='examination')
 
