@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+
+{% for exam in exams %}
+<h3>{{ exam.course.code }} - {{ exam.name }} ({{ exam.exam_type }})</h3>
+<p>
+    Status: <strong>{{ exam.status }}</strong> |
+    Booking Window: {{ exam.slot_booking_start }} to {{ exam.slot_booking_end }}
+</p>
+<table>
+    <tr>
+        <th>Slot ID</th>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Examiner</th>
+        <th>Seats Left</th>
+        <th>Slot Status</th>
+        <th>Action</th>
+    </tr>
+    {% for slot in exam.slots %}
+    <tr>
+        <td>{{ slot.id }}</td>
+        <td>{{ slot.date }}</td>
+        <td>{{ slot.start_time }} - {{ slot.end_time }}</td>
+        <td>{{ slot.examiner.name }}</td>
+        <td>{{ slot.available_seats }} / {{ slot.max_capacity }}</td>
+        <td>{{ slot.status }}</td>
+        <td>
+            {% if exam.status == 'Booking Open' and exam.slot_booking_start <= today <= exam.slot_booking_end and slot.status == 'Available' and slot.available_seats > 0 %}
+            <form class="inline-form" method="POST" action="{{ url_for('book_slot', slot_id=slot.id) }}">
+                <button type="submit">Book Slot</button>
+            </form>
+            {% else %}
+            Unavailable
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% endfor %}
+<div class="Lcontainer">
+    <div class="login-form">
+<h2>Search &amp; Book Examinations</h2>
+
+<form method="GET" action="{{ url_for('student_exams') }}">
+    <label for="q">Search by Exam or Course Name</label>
+    <input type="text" id="q" name="q" value="{{ q }}">
+
+    <label for="exam_type">Examination Type</label>
+    <select id="exam_type" name="exam_type">
+        <option value="">All Types</option>
+        <option value="Viva" {% if exam_type == 'Viva' %}selected{% endif %}>Viva</option>
+        <option value="Practical" {% if exam_type == 'Practical' %}selected{% endif %}>Practical</option>
+        <option value="Project Demo" {% if exam_type == 'Project Demo' %}selected{% endif %}>Project Demo</option>
+        <option value="Assessment" {% if exam_type == 'Assessment' %}selected{% endif %}>Assessment</option>
+    </select>
+
+    <label for="course_id">Course</label>
+    <select id="course_id" name="course_id">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+        <option value="{{ c.id }}" {% if course_id == c.id|string %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>
+        {% endfor %}
+    </select><br>
+    <button style="font-size: large;"   type="submit">Filter</button>
+    <a class="btn" href="{{ url_for('student_exams') }}">Reset</a>
+</form>
+    </div>
+</div>
+{% endblock %}

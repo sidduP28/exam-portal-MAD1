@@ -1,13 +1,14 @@
 {% extends 'base.html' %}
 
 {% block content %}
+<div class="Lcontainer">
+    <div class="login-form">
 <h2>Evaluate Student</h2>
 <p>
     <strong>Student:</strong> {{ booking.student.name }} ({{ booking.student.email }})<br>
     <strong>Examination:</strong> {{ booking.slot.examination.course.code }} - {{ booking.slot.examination.name }}<br>
     <strong>Slot:</strong> {{ booking.slot.date }} ({{ booking.slot.start_time }} - {{ booking.slot.end_time }})
 </p>
-
 <form method="POST" action="{{ url_for('evaluate_booking', booking_id=booking.id) }}">
     {% if rubrics %}
         <h3>Rubric Criteria</h3>
@@ -21,9 +22,11 @@
     {% endif %}
 
     <label for="remarks">Examiner Remarks</label>
-    <textarea id="remarks" name="remarks" required></textarea>
+    <textarea id="remarks" name="remarks" required></textarea><br>
 
-    <button type="submit">Submit Evaluation</button>
+    <button style="font-size: large;" type="submit">Submit Evaluation</button>
     <a class="btn" href="{{ url_for('examiner_bookings') }}">Cancel</a>
 </form>
+    </div>
+</div>
 {% endblock %}

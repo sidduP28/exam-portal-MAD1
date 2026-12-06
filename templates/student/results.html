@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>My Results &amp; Remarks</h2>
+
+<table>
+    <tr>
+        <th>Course</th>
+        <th>Examination</th>
+        <th>Date</th>
+        <th>Examiner</th>
+        <th>Total Marks</th>
+        <th>Remarks &amp; Rubric Breakdown</th>
+    </tr>
+    {% for b in results %}
+    <tr>
+        <td>{{ b.slot.examination.course.code }}</td>
+        <td>{{ b.slot.examination.name }}</td>
+        <td>{{ b.slot.date }}</td>
+        <td>{{ b.slot.examiner.name }}</td>
+        <td>{{ b.marks }}</td>
+        <td>{{ b.remarks }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

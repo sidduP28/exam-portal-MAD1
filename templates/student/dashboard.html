@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Student Dashboard</h2>
+<p>Welcome, {{ session.get('user_name') }}!</p>
+
+<table>
+    <tr>
+        <th>Summary</th>
+        <th>Count</th>
+        <th>Action</th>
+    </tr>
+    <tr>
+        <td>Available Examinations</td>
+        <td>{{ available_exams|length }}</td>
+        <td><a href="{{ url_for('student_exams') }}">Browse &amp; Book</a></td>
+    </tr>
+    <tr>
+        <td>Available Slots</td>
+        <td>{{ available_slots|length }}</td>
+        <td><a href="{{ url_for('student_exams') }}">View Open Slots</a></td>
+    </tr>
+    <tr>
+        <td>Upcoming Booked Exams</td>
+        <td>{{ upcoming_bookings|length }}</td>
+        <td><a href="{{ url_for('student_schedule') }}">View Schedule</a></td>
+    </tr>
+</table>
+
+<h3>Upcoming Booked Exams</h3>
+<table>
+    <tr>
+        <th>Course</th>
+        <th>Examination</th>
+        <th>Date</th>
+        <th>Time</th>
+        <th>Examiner</th>
+    </tr>
+    {% for b in upcoming_bookings %}
+    <tr>
+        <td>{{ b.slot.examination.course.code }}</td>
+        <td>{{ b.slot.examination.name }}</td>
+        <td>{{ b.slot.date }}</td>
+        <td>{{ b.slot.start_time }} - {{ b.slot.end_time }}</td>
+        <td>{{ b.slot.examiner.name }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

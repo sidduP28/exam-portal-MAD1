@@ -871,13 +871,182 @@ def evaluate_booking(booking_id):
     return render_template('examiner/evaluate_booking.html', booking=booking, rubrics=rubrics)
 
 
+#student routes====================================================================================================================================
 
 @app.route('/student/dashboard')
 def student_dashboard():
+    if 'user_id' not in  session or session.get('user_role') != 'student':
+        flash('Please log in as Student to view this page')
+        return redirect(url_for('login'))
+
+    today=date.today()
+    student_id=session['user_id']
+
+    all_exams=Examination.query.all()
+    avaliable_exams=[]
+    for exam in all_exams:
+        if exam.status=='Booking Open' and exam.slot_booking_start <= today <= exam.slot_booking_end:
+            avaliable_exams.append(exam)
+    all_slots=Slot.query.all()
+    avaliable_slots=[]
+    for slot in all_slots:
+        exam=slot.examination
+        if slot.status=='Available' and slot.available_seats>0:
+            if exam.status=='Booking Open'and exam.slot_booking_start <= today <= exam.slot_booking_end:
+                avaliable_slots.append(slot)
+    my_bookings=Booking.query.filter_by(student_id=student_id,status='Booked').all()
+    upcoming_booking=[]
+    for booking in my_bookings:
+        if booking.slot.date>=today:
+            upcoming_booking.append(booking)
+    return render_template(
+        'student/dashboard.html',
+        available_exams=avaliable_exams,
+        available_slots=avaliable_slots,
+        upcoming_bookings=upcoming_booking
+    )
+
+@app.route('/student/exams')
+def student_exams():
+    if 'user_id' not in session or session['user_role'] !='student':
+        flash('Please log in as student to view this page.')
+        return redirect(url_for('login'))
+    q=request.args.get('q','').strip()
+    exam_type=request.args.get('exam_type','').strip()
+    course_id=request.args.get('course_id','').strip()
+    today=date.today()
+    all_exams=Examination.query.all()
+    filt_exam=[]
+    for exam in all_exams:
+        matches = True
+        if q != '':
+            q_lower = q.lower()
+            if q_lower not in exam.name.lower() and q_lower not in exam.course.name.lower() and q_lower not in exam.course.code.lower():
+                matches = False
+        if exam_type != '' and exam.exam_type != exam_type:
+            matches = False
+        if course_id != '' and str(exam.course_id) != course_id:
+            matches = False
+        if matches:
+            filt_exam.append(exam)
+    courses=Course.query.all()
+    return render_template(
+        'student/exams.html',
+        exams=filt_exam,
+        courses=courses,
+        q=q,
+        exam_type=exam_type,
+        course_id=course_id,
+        today=today
+    )
+
+@app.route('/student/book/<int:slot_id>',methods=['POST'])
+def book_slot(slot_id):
+    if 'user_id' not in session or session['user_role']!='student':
+        flash('Please log in as Student to view this page.')
+        return redirect(url_for('login'))
+    student_id=session['user_id']
+    slot=Slot.query.get_or_404(slot_id)
+    exam=slot.examination
+    today=date.today()
+    if exam.status!='Booking Open' or today < exam.slot_booking_start or today > exam.slot_booking_end:
+        flash('Booking is not open for this examination right now.')
+        return redirect(url_for('student_exams'))
+    if slot.status!='Available' or slot.available_seats<=0:
+        flash('This slot is already full or unavailable')
+        return redirect(url_for('student_exams'))
+    already_booked=Booking.query.filter_by(student_id=student_id ).all()
+    for b in already_booked:
+        if b.slot.examination_id==exam.id and b.status in ('Booked','Completed'):
+            flash('You have already booked a slot for this examination.')
+            return redirect(url_for('student_exams'))
+
+    booking=Booking(
+        student_id=student_id,
+        slot_id=slot_id,
+        status='Booked',
+        evaluated=False
+    )
+    slot.available_seats=slot.available_seats-1
+    if slot.available_seats== 0:
+        slot.status='Full'
+    db.session.add(booking)
+    db.session.commit()
+    flash('Slot booked successfully!')
+    return redirect(url_for('student_bookings'))
+
+@app.route('/student/bookings')
+def student_bookings():
+    if 'user_id' not in session or session['user_role']!='student':
+        flash('Please log in as Student to view this page')
+        return redirect(url_for('login'))
+    student_id=session['user_id']
+    bookings=Booking.query.filter_by(student_id=student_id,status='Booked').all()
+    return render_template('student/bookings.html',bookings=bookings,today=date.today())
+
+@app.route('/student/bookings/cancel/<int:booking_id>',methods=['POST'])
+def cancel_booking(booking_id):
+    if 'user_id' not in session or session['user_role']!='student':
+        flash('Please log in as Student to view this page.')
+        return redirect(url_for('login'))
+
+    booking=Booking.query.get_or_404(booking_id)
+    if booking.student_id != session['user_id']:
+        flash('You can only cancel your own bookings.')
+        return redirect(url_for('student_bookings'))
+    if booking.status!='Booked':
+        flash('Only active bookings can be cancelled.')
+        return redirect(url_for('student_bookings'))
+    today=date.today()
+    if today>booking.slot.examination.slot_booking_end:
+        flash('Booking deadline has passed.Cancellation is no longer allowed.')
+        return redirect(url_for('student_bookings'))
+    booking.status='Cancelled'
+    slot=booking.slot
+    slot.available_seats=slot.available_seats+1
+    if slot.available_seats > slot.max_capacity:
+        slot.available_seats = slot.max_capacity
+    if slot.status=='Full' and slot.available_seats>0:
+        slot.status='Available'
+    db.session.commit()
+    flash('Booking cancelled successfully!')
+    return redirect(url_for('student_bookings'))
+
+@app.route('/student/schedule')
+def student_schedule():
     if 'user_id' not in session or session.get('user_role') != 'student':
         flash('Please log in as student to view this page.')
         return redirect(url_for('login'))
-    return render_template('student_dashboard.html')
+
+    bookings = Booking.query.filter_by(student_id=session['user_id'], status='Booked').all()
+    return render_template('student/schedule.html', bookings=bookings)
+
+@app.route('/student/results')
+def student_results():
+    if 'user_id' not in session or session.get('user_role') != 'student':
+        flash('Please log in as student to view this page.')
+        return redirect(url_for('login'))
+    results=Booking.query.filter_by(student_id=session['user_id'],evaluated=True).all()
+    return render_template('student/results.html',results=results)
+
+@app.route('/student/profile',methods=['GET','POST'])
+def student_profile():
+    if 'user_id' not in session or session.get('user_role') != 'student':
+        flash('Please log in as student to view this page.')
+        return redirect(url_for('login'))
+
+    user = User.query.get_or_404(session['user_id'])
+
+    if request.method == 'POST':
+        user.name = request.form['name'].strip()
+        user.department = request.form['department'].strip()
+        user.contact = request.form['contact'].strip()
+        db.session.commit()
+        session['user_name'] = user.name
+        flash('Profile updated successfully.')
+        return redirect(url_for('student_profile'))
+
+    return render_template('student/profile.html', user=user)
 
 if __name__ == '__main__':
     app.run(debug=True)

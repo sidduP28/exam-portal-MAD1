@@ -1,7 +1,39 @@
+
+
 body { background-color: #ffffff; color: #000000; margin: 0; padding: 0; }
-.navbar { background-color: #1a365d; padding: 12px 20px; margin:auto}
-.navbar a, .navbar span { color: #ffffff; text-decoration: none; margin-right: 16px; }
-.container { max-width: 960px; margin: 20px auto; padding: 0 20px; }
+.navbar {
+    background-color: #1a365d;
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+
+.head {
+    color: white;
+    margin-right: auto;
+}
+
+.nav-links {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 50px;
+    white-space: nowrap;
+    font-size: larger;
+}
+
+.navbar a, .navbar span {
+    color: white;
+    text-decoration: none;
+}
+
+.navbar a:hover {
+    text-decoration: underline;
+}
+.container { max-width: 1400px;; margin: 25px auto; padding: 20px; }
 .flash { background-color: #eeeeee; border: 1px solid #1a365d; padding: 10px; margin-bottom: 15px; }
 label { display: block; margin-top: 10px; }
 input, select, textarea { width: 100%; max-width: 400px; padding: 6px; margin-top: 4px; box-sizing: border-box; }
@@ -18,7 +50,20 @@ button, .btn {
 .inline-form { display: inline; }
 table { width: 100%; border-collapse: collapse; margin-top: 15px; background-color: #eeeeee; margin: auto;}
 th, td { border: 1px solid black; padding: 8px; text-align: left; }
-form {
+.Lcontainer {
+    display: flex;
+    justify-content: center; 
+    align-items: center;    
+    min-height: 80vh;
+    
+}
+.login-form {
+    width: 500px;
+    margin: 0 auto;
+}
+form,table{
 
-    margin:auto;
+    font-size: larger;
+
+
 }

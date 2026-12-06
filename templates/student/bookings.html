@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>My Booking History</h2>
+
+<table>
+    <tr>
+        <th>Booking ID</th>
+        <th>Course</th>
+        <th>Examination</th>
+        <th>Slot Date &amp; Time</th>
+        <th>Examiner</th>
+        <th>Status</th>
+        <th>Marks</th>
+        <th>Action</th>
+    </tr>
+    {% for b in bookings %}
+    <tr>
+        <td>{{ b.id }}</td>
+        <td>{{ b.slot.examination.course.code }}</td>
+        <td>{{ b.slot.examination.name }}</td>
+        <td>{{ b.slot.date }} ({{ b.slot.start_time }} - {{ b.slot.end_time }})</td>
+        <td>{{ b.slot.examiner.name }}</td>
+        <td>{{ b.status }}</td>
+        <td>{{ b.marks if b.evaluated else '-' }}</td>
+        <td>
+            {% if b.status == 'Booked' and today <= b.slot.examination.slot_booking_end %}
+            <form class="inline-form" method="POST" action="{{ url_for('cancel_booking', booking_id=b.id) }}">
+                <button type="submit" onclick="return confirm('Are you sure?')">Cancel</button>
+            </form>
+            {% else %}
+                -
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

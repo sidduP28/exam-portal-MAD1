@@ -1,36 +1,8 @@
 {% extends 'base.html' %}
 
 {% block content %}
+
 <h2>My Examination Slots</h2>
-
-<h3>Create New Slot</h3>
-{% if open_exams  %}
-<form method="POST" action="{{ url_for('examiner_slots') }}">
-    <label for="examination_id">Examination (Open for Slot Creation)</label>
-    <select id="examination_id" name="examination_id" required>
-        {% for exam in open_exams %}
-        <option value="{{ exam.id }}">{{ exam.course.code }} - {{ exam.name }} ({{ exam.slot_creation_start }} to {{ exam.slot_creation_end }})</option>
-        {% endfor %}
-    </select>
-
-    <label for="date">Slot Date</label>
-    <input type="date" id="date" name="date" required>
-
-    <label for="start_time">Start Time</label>
-    <input type="time" id="start_time" name="start_time" required>
-
-    <label for="end_time">End Time</label>
-    <input type="time" id="end_time" name="end_time" required>
-
-    <label for="max_capacity">Maximum Student Capacity</label>
-    <input type="number" id="max_capacity" name="max_capacity" min="1" required>
-
-    <button type="submit">Create Slot</button>
-</form>
-{% else %}
-<p>No examinations are currently open for slot creation today ({{ today }}).</p>
-{% endif %}
-
 <h3>Created Slots</h3>
 <table>
     <tr>
@@ -64,4 +36,36 @@
     </tr>
     {% endfor %}
 </table>
+
+<div class="Lcontainer">
+    <div class="login-form">
+<h3>Create New Slot</h3>
+{% if open_exams  %}
+<form method="POST" action="{{ url_for('examiner_slots') }}">
+    <label for="examination_id">Examination (Open for Slot Creation)</label>
+    <select id="examination_id" name="examination_id" required>
+        {% for exam in open_exams %}
+        <option value="{{ exam.id }}">{{ exam.course.code }} - {{ exam.name }} ({{ exam.slot_creation_start }} to {{ exam.slot_creation_end }})</option>
+        {% endfor %}
+    </select>
+
+    <label for="date">Slot Date</label>
+    <input type="date" id="date" name="date" required>
+
+    <label for="start_time">Start Time</label>
+    <input type="time" id="start_time" name="start_time" required>
+
+    <label for="end_time">End Time</label>
+    <input type="time" id="end_time" name="end_time" required>
+
+    <label for="max_capacity">Maximum Student Capacity</label>
+    <input type="number" id="max_capacity" name="max_capacity" min="1" required><br>
+
+    <button type="submit">Create Slot</button>
+</form>
+    </div>
+</div>
+{% else %}
+<p>No examinations are currently open for slot creation today ({{ today }}).</p>
+{% endif %}
 {% endblock %}

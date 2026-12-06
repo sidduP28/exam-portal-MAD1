@@ -42,27 +42,28 @@
             <a class="btn" href="{{ url_for('admin_rubrics', exam_id=exam.id) }}">Rubrics</a>
             <a class="btn" href="{{ url_for('edit_exam', exam_id=exam.id) }}">Edit</a>
             <form class="inline-form" method="POST" action="{{ url_for('delete_exam', exam_id=exam.id) }}">
-                <button type="submit">Delete</button>
+                <button type="submit" style="font-size: large;" >Delete</button>
             </form>
             <br>
             <form class="inline-form" method="POST" action="{{ url_for('change_exam_status', exam_id=exam.id) }}">
                 {% if exam.status != 'Slot Creation' %}
-                    <button type="submit" name="action" value="open_creation">Open Slot Creation</button>
+                    <button type="submit" name="action"  style="font-size: large;" value="open_creation">Open Slot Creation</button>
                 {% else %}
-                    <button type="submit" name="action" value="close_creation">Close Slot Creation</button>
+                    <button type="submit" name="action"  style="font-size: large;" value="close_creation">Close Slot Creation</button>
                 {% endif %}
 
                 {% if exam.status != 'Booking Open' %}
-                    <button type="submit" name="action" value="open_booking">Open Booking</button>
+                    <button type="submit" name="action" style="font-size: large;" value="open_booking">Open Booking</button>
                 {% else %}
-                    <button type="submit" name="action" value="close_booking">Close Booking</button>
+                    <button type="submit" name="action" style="font-size: large;" value="close_booking">Close Booking</button>
                 {% endif %}
             </form>
         </td>
     </tr>
     {% endfor %}
 </table>
-
+<div class="Lcontainer">
+    <div class="login-form">
 <h2>Manage Examinations</h2>
 
 <h3>Create New Examination</h3>
@@ -108,4 +109,6 @@
 </select>
     <button type="submit">Create Examination</button>
 </form>
+    </div>
+</div>
 {% endblock %}
