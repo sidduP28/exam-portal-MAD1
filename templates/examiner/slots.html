@@ -1,71 +1,90 @@
 {% extends 'base.html' %}
 
 {% block content %}
-
 <h2>My Examination Slots</h2>
-<h3>Created Slots</h3>
-<table>
-    <tr>
-        <th>ID</th>
-        <th>Examination</th>
-        <th>Date</th>
-        <th>Time</th>
-        <th>Capacity</th>
-        <th>Available Seats</th>
-        <th>Status</th>
-        <th>Actions</th>
-    </tr>
-    {% for slot in slots %}
-    <tr>
-        <td>{{ slot.id }}</td>
-        <td>{{ slot.examination.course.code }} - {{ slot.examination.name }}</td>
-        <td>{{ slot.date }}</td>
-        <td>{{ slot.start_time }} - {{ slot.end_time }}</td>
-        <td>{{ slot.max_capacity }}</td>
-        <td>{{ slot.available_seats }}</td>
-        <td>{{ slot.status }}</td>
-        <td>
-            <a class="btn" href="{{ url_for('examiner_bookings', slot_id=slot.id) }}">Students</a>
-            {% if today < slot.examination.slot_booking_start and slot.examination.status not in ('Booking Open', 'Closed', 'Completed') %}
-                <a class="btn" href="{{ url_for('edit_slot', slot_id=slot.id) }}">Edit</a>
-                <form class="inline-form" method="POST" action="{{ url_for('delete_slot', slot_id=slot.id) }}">
-                    <button type="submit">Delete</button>
-                </form>
-            {% endif %}
-        </td>
-    </tr>
-    {% endfor %}
-</table>
 
-<div class="Lcontainer">
-    <div class="login-form">
-<h3>Create New Slot</h3>
-{% if open_exams  %}
-<form method="POST" action="{{ url_for('examiner_slots') }}">
-    <label for="examination_id">Examination (Open for Slot Creation)</label>
-    <select id="examination_id" name="examination_id" required>
-        {% for exam in open_exams %}
-        <option value="{{ exam.id }}">{{ exam.course.code }} - {{ exam.name }} ({{ exam.slot_creation_start }} to {{ exam.slot_creation_end }})</option>
-        {% endfor %}
-    </select>
-
-    <label for="date">Slot Date</label>
-    <input type="date" id="date" name="date" required>
-
-    <label for="start_time">Start Time</label>
-    <input type="time" id="start_time" name="start_time" required>
-
-    <label for="end_time">End Time</label>
-    <input type="time" id="end_time" name="end_time" required>
-
-    <label for="max_capacity">Maximum Student Capacity</label>
-    <input type="number" id="max_capacity" name="max_capacity" min="1" required><br>
-
-    <button type="submit">Create Slot</button>
-</form>
-    </div>
+<div class="card">
+    <h3>Create New Slot</h3>
+    {% if open_exams %}
+    <form method="POST" action="{{ url_for('examiner_slots') }}">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="examination_id">Examination (Open for Slot Creation)</label>
+                <select id="examination_id" name="examination_id" required>
+                    {% for exam in open_exams %}
+                    <option value="{{ exam.id }}">{{ exam.course.code }} - {{ exam.name }} ({{ exam.slot_creation_start }} to {{ exam.slot_creation_end }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="date">Slot Date</label>
+                <input type="date" id="date" name="date" required>
+            </div>
+            <div class="form-group">
+                <label for="start_time">Start Time</label>
+                <input type="time" id="start_time" name="start_time" required>
+            </div>
+            <div class="form-group">
+                <label for="end_time">End Time</label>
+                <input type="time" id="end_time" name="end_time" required>
+            </div>
+            <div class="form-group">
+                <label for="max_capacity">Maximum Student Capacity</label>
+                <input type="number" id="max_capacity" name="max_capacity" min="1" required>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit">Create Slot</button>
+        </div>
+    </form>
+    {% else %}
+    <p>No examinations are currently open for slot creation today ({{ today }}).</p>
+    {% endif %}
 </div>
-{% else %}
-<p>No examinations are currently open for slot creation today ({{ today }}).</p>
-{% endif %}
+
+<h3>Created Slots</h3>
+<div class="table-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Examination</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Capacity</th>
+                <th>Available Seats</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for slot in slots %}
+            <tr>
+                <td>{{ slot.id }}</td>
+                <td>{{ slot.examination.course.code }} - {{ slot.examination.name }}</td>
+                <td>{{ slot.date }}</td>
+                <td>{{ slot.start_time }} - {{ slot.end_time }}</td>
+                <td>{{ slot.max_capacity }}</td>
+                <td>{{ slot.available_seats }}</td>
+                <td>{{ slot.status }}</td>
+                <td>
+                    <div class="actions-cell">
+                        <a class="btn btn-sm" href="{{ url_for('examiner_bookings', slot_id=slot.id) }}">Students</a>
+                        {% if today < slot.examination.slot_booking_start and slot.examination.status not in ('Booking Open', 'Closed', 'Completed') %}
+                            <a class="btn btn-sm btn-secondary" href="{{ url_for('edit_slot', slot_id=slot.id) }}">Edit</a>
+                            <form class="inline-form" method="POST" action="{{ url_for('delete_slot', slot_id=slot.id) }}">
+                                <button class="btn-sm btn-secondary" type="submit">Delete</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" class="empty-state">No slots created yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

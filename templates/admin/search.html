@@ -3,35 +3,68 @@
 {% block content %}
 <h2>Search Students, Examiners, and Examinations</h2>
 
-<form method="GET" action="{{ url_for('admin_search') }}">
-    <label for="q">Search by Name or ID</label>
-    <input type="text" id="q" name="q" value="{{ q }}" required>
-    <button type="submit">Search</button>
-</form>
+<div class="card form-card">
+    <form method="GET" action="{{ url_for('admin_search') }}">
+        <div class="form-group">
+            <label for="q">Search by Name or ID</label>
+            <input type="text" id="q" name="q" value="{{ q }}" placeholder="Enter name or numeric ID..." required>
+        </div>
+        <div class="form-actions">
+            <button type="submit">Search</button>
+            {% if q %}
+            <a class="btn btn-secondary" href="{{ url_for('admin_search') }}">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
 
 {% if q %}
     <h3>Matching Students ({{ students|length }})</h3>
-    <table>
-        <tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Status</th></tr>
-        {% for s in students %}
-        <tr><td>{{ s.id }}</td><td>{{ s.name }}</td><td>{{ s.email }}</td><td>{{ s.department }}</td><td>{{ s.status }}</td></tr>
-        {% endfor %}
-    </table>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for s in students %}
+                <tr><td>{{ s.id }}</td><td>{{ s.name }}</td><td>{{ s.email }}</td><td>{{ s.department }}</td><td>{{ s.status }}</td></tr>
+                {% else %}
+                <tr><td colspan="5" class="empty-state">No matching students found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
     <h3>Matching Examiners ({{ examiners|length }})</h3>
-    <table>
-        <tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Status</th></tr>
-        {% for e in examiners %}
-        <tr><td>{{ e.id }}</td><td>{{ e.name }}</td><td>{{ e.email }}</td><td>{{ e.department }}</td><td>{{ e.status }}</td></tr>
-        {% endfor %}
-    </table>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for e in examiners %}
+                <tr><td>{{ e.id }}</td><td>{{ e.name }}</td><td>{{ e.email }}</td><td>{{ e.department }}</td><td>{{ e.status }}</td></tr>
+                {% else %}
+                <tr><td colspan="5" class="empty-state">No matching examiners found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
     <h3>Matching Examinations ({{ exams|length }})</h3>
-    <table>
-        <tr><th>ID</th><th>Course</th><th>Name</th><th>Type</th><th>Status</th></tr>
-        {% for ex in exams %}
-        <tr><td>{{ ex.id }}</td><td>{{ ex.course.code }}</td><td>{{ ex.name }}</td><td>{{ ex.exam_type }}</td><td>{{ ex.status }}</td></tr>
-        {% endfor %}
-    </table>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr><th>ID</th><th>Course</th><th>Name</th><th>Type</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for ex in exams %}
+                <tr><td>{{ ex.id }}</td><td>{{ ex.course.code }}</td><td>{{ ex.name }}</td><td>{{ ex.exam_type }}</td><td>{{ ex.status }}</td></tr>
+                {% else %}
+                <tr><td colspan="5" class="empty-state">No matching examinations found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endif %}
 {% endblock %}

@@ -3,39 +3,49 @@
 {% block content %}
 <h2>All Examination Slots</h2>
 
-<table>
-    <tr>
-        <th>Slot ID</th>
-        <th>Course</th>
-        <th>Examination</th>
-        <th>Examiner</th>
-        <th>Date</th>
-        <th>Time</th>
-        <th>Seats</th>
-        <th>Status</th>
-        <th>Change Examiner</th>
-    </tr>
-    {% for slot in slots %}
-    <tr>
-        <td>{{ slot.id }}</td>
-        <td>{{ slot.examination.course.code }}</td>
-        <td>{{ slot.examination.name }}</td>
-        <td>{{ slot.examiner.name }}</td>
-        <td>{{ slot.date }}</td>
-        <td>{{ slot.start_time }} - {{ slot.end_time }}</td>
-        <td>{{ slot.available_seats }} / {{ slot.max_capacity }}</td>
-        <td>{{ slot.status }}</td>
-        <td>
-            <form class="inline-form" method="POST" action="{{ url_for('change_slot_examiner', slot_id=slot.id) }}">
-                <select name="examiner_id" required>
-                    {% for ex in examiners %}
-                    <option value="{{ ex.id }}" {% if ex.id == slot.examiner_id %}selected{% endif %}>{{ ex.name }}</option>
-                    {% endfor %}
-                </select>
-                <button type="submit">Assign</button>
-            </form>
-        </td>
-    </tr>
-    {% endfor %}
-</table>
+<div class="table-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>Slot ID</th>
+                <th>Course</th>
+                <th>Examination</th>
+                <th>Examiner</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Seats</th>
+                <th>Status</th>
+                <th>Change Examiner</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for slot in slots %}
+            <tr>
+                <td>{{ slot.id }}</td>
+                <td>{{ slot.examination.course.code }}</td>
+                <td>{{ slot.examination.name }}</td>
+                <td>{{ slot.examiner.name }}</td>
+                <td>{{ slot.date }}</td>
+                <td>{{ slot.start_time }} - {{ slot.end_time }}</td>
+                <td>{{ slot.available_seats }} / {{ slot.max_capacity }}</td>
+                <td>{{ slot.status }}</td>
+                <td>
+                    <form class="inline-form" method="POST" action="{{ url_for('change_slot_examiner', slot_id=slot.id) }}">
+                        <select name="examiner_id" required>
+                            {% for ex in examiners %}
+                            <option value="{{ ex.id }}" {% if ex.id == slot.examiner_id %}selected{% endif %}>{{ ex.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button class="btn-sm" type="submit">Assign</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="9" class="empty-state">No slots created yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

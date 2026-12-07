@@ -2,28 +2,34 @@
 
 {% block content %}
 <h2>Examiner Dashboard</h2>
-<h3>Welcome, {{ session.get('user_name') }}!</h3>
+<p class="subtitle">Welcome, {{ session.get('user_name') }}!</p>
 
-<table>
-    <tr>
-        <th>Metric</th>
-        <th>Count</th>
-        <th>Action</th>
-    </tr>
-    <tr>
-        <td>Slots Created</td>
-        <td>{{ slots_count }}</td>
-        <td><a href="{{ url_for('examiner_slots') }}">Manage Slots</a></td>
-    </tr>
-    <tr>
-        <td>Students Booked</td>
-        <td>{{ booked_count }}</td>
-        <td><a href="{{ url_for('examiner_bookings') }}">View Booked Students</a></td>
-    </tr>
-    <tr>
-        <td>Pending Evaluations</td>
-        <td>{{ pending_evals_count }}</td>
-        <td><a href="{{ url_for('examiner_bookings') }}">Evaluate Students</a></td>
-    </tr>
-</table>
+<div class="table-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>Metric</th>
+                <th>Count</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Slots Created</td>
+                <td>{{ slots_count }}</td>
+                <td><a href="{{ url_for('examiner_slots') }}">Manage Slots</a></td>
+            </tr>
+            <tr>
+                <td>Students Booked</td>
+                <td>{{ booked_count }}</td>
+                <td><a href="{{ url_for('examiner_bookings') }}">View Booked Students</a></td>
+            </tr>
+            <tr>
+                <td>Pending Evaluations</td>
+                <td>{{ pending_evals_count }}</td>
+                <td><a href="{{ url_for('examiner_bookings') }}">Evaluate Students</a></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
 {% endblock %}

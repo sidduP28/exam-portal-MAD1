@@ -1,25 +1,29 @@
 {% extends 'base.html' %}
 
 {% block content %}
+<h2>Edit My Profile</h2>
 
-<div class="Lcontainer">
-    <div class="login-form">
-        <h2>Edit My Profile</h2>
-<form method="POST" action="{{ url_for('student_profile') }}">
-    <label for="email">Email (cannot be changed)</label>
-    <input type="email" id="email" value="{{ user.email }}" disabled>
-
-    <label for="name">Full Name</label>
-    <input type="text" id="name" name="name" value="{{ user.name }}" required>
-
-    <label for="department">Department</label>
-    <input type="text" id="department" name="department" value="{{ user.department }}" required>
-
-    <label for="contact">Contact Number</label>
-    <input type="text" id="contact" name="contact" value="{{ user.contact }}" required>
-
-    <button type="submit">Update Profile</button>
-</form>
-</div>
+<div class="card form-card">
+    <form method="POST" action="{{ url_for('student_profile') }}">
+        <div class="form-group">
+            <label for="email">Email (cannot be changed)</label>
+            <input type="email" id="email" value="{{ user.email }}" disabled>
+        </div>
+        <div class="form-group">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" name="name" value="{{ user.name }}" required>
+        </div>
+        <div class="form-group">
+            <label for="department">Department</label>
+            <input type="text" id="department" name="department" value="{{ user.department }}" required>
+        </div>
+        <div class="form-group">
+            <label for="contact">Contact Number</label>
+            <input type="text" id="contact" name="contact" value="{{ user.contact }}" required>
+        </div>
+        <div class="form-actions">
+            <button type="submit">Update Profile</button>
+        </div>
+    </form>
 </div>
 {% endblock %}

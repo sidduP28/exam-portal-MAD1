@@ -2,44 +2,52 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Examination Management Portal</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <div class="navbar">
-    <span class="head"><strong>EXAM HUB</strong></span>
-    <div class="nav-links">
-        {% if session.get('user_id') %}
-            {% if session.get('user_role') == 'admin' %}
-                <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
-                <a href="{{ url_for('admin_courses') }}">Courses</a>
-                <a href="{{ url_for('admin_exams') }}">Examinations</a>
-                <a href="{{ url_for('admin_examiners') }}">Examiners</a>
-                <a href="{{ url_for('admin_slots') }}">Slots</a>
-                <a href="{{ url_for('admin_bookings') }}">Bookings</a>
-                <a href="{{ url_for('admin_search') }}">Search</a>
-                <a href="{{ url_for('admin_history') }}">History</a>
-            {% elif session.get('user_role') == 'examiner' %}
-                <a href="{{ url_for('examiner_dashboard') }}">Dashboard</a>
-                <a href="{{ url_for('examiner_slots') }}">My Slots</a>
-                <a href="{{ url_for('examiner_bookings') }}">Booked Students</a>
-            {% elif session.get('user_role') == 'student' %}
-                <a href="{{ url_for('student_dashboard') }}">Dashboard</a>
-                <a href="{{ url_for('student_exams') }}">Find Exams</a>
-                <a href="{{ url_for('student_bookings') }}">My Bookings</a>
-                <a href="{{ url_for('student_schedule') }}">Schedule</a>
-                <a href="{{ url_for('student_results') }}">Results</a>
-                <a href="{{ url_for('student_profile') }}">Profile</a>
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a class="head" href="{{ url_for('home') }}">EXAM HUB</a>
+            <div class="nav-links">
+                {% if session.get('user_id') %}
+                    {% if session.get('user_role') == 'admin' %}
+                        <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if request.endpoint == 'admin_dashboard' else '' }}">Dashboard</a>
+                        <a href="{{ url_for('admin_courses') }}" class="{{ 'active' if request.endpoint in ('admin_courses', 'edit_course') else '' }}">Courses</a>
+                        <a href="{{ url_for('admin_exams') }}" class="{{ 'active' if request.endpoint in ('admin_exams', 'edit_exam', 'admin_rubrics', 'edit_rubric') else '' }}">Examinations</a>
+                        <a href="{{ url_for('admin_examiners') }}" class="{{ 'active' if request.endpoint == 'admin_examiners' else '' }}">Examiners</a>
+                        <a href="{{ url_for('admin_slots') }}" class="{{ 'active' if request.endpoint == 'admin_slots' else '' }}">Slots</a>
+                        <a href="{{ url_for('admin_bookings') }}" class="{{ 'active' if request.endpoint in ('admin_bookings', 'reschedule_booking') else '' }}">Bookings</a>
+                        <a href="{{ url_for('admin_search') }}" class="{{ 'active' if request.endpoint == 'admin_search' else '' }}">Search</a>
+                        <a href="{{ url_for('admin_history') }}" class="{{ 'active' if request.endpoint == 'admin_history' else '' }}">History</a>
+                    {% elif session.get('user_role') == 'examiner' %}
+                        <a href="{{ url_for('examiner_dashboard') }}" class="{{ 'active' if request.endpoint == 'examiner_dashboard' else '' }}">Dashboard</a>
+                        <a href="{{ url_for('examiner_slots') }}" class="{{ 'active' if request.endpoint in ('examiner_slots', 'edit_slot') else '' }}">My Slots</a>
+                        <a href="{{ url_for('examiner_bookings') }}" class="{{ 'active' if request.endpoint in ('examiner_bookings', 'evaluate_booking') else '' }}">Booked Students</a>
+                    {% elif session.get('user_role') == 'student' %}
+                        <a href="{{ url_for('student_dashboard') }}" class="{{ 'active' if request.endpoint == 'student_dashboard' else '' }}">Dashboard</a>
+                        <a href="{{ url_for('student_exams') }}" class="{{ 'active' if request.endpoint == 'student_exams' else '' }}">Find Exams</a>
+                        <a href="{{ url_for('student_bookings') }}" class="{{ 'active' if request.endpoint == 'student_bookings' else '' }}">My Bookings</a>
+                        <a href="{{ url_for('student_schedule') }}" class="{{ 'active' if request.endpoint == 'student_schedule' else '' }}">Schedule</a>
+                        <a href="{{ url_for('student_results') }}" class="{{ 'active' if request.endpoint == 'student_results' else '' }}">Results</a>
+                        <a href="{{ url_for('student_profile') }}" class="{{ 'active' if request.endpoint == 'student_profile' else '' }}">Profile</a>
+                    {% endif %}
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="{{ 'active' if request.endpoint == 'login' else '' }}">Login</a>
+                    <a href="{{ url_for('register_student') }}" class="{{ 'active' if request.endpoint == 'register_student' else '' }}">Student Register</a>
+                    <a href="{{ url_for('register_examiner') }}" class="{{ 'active' if request.endpoint == 'register_examiner' else '' }}">Examiner Register</a>
+                {% endif %}
+            </div>
+            {% if session.get('user_id') %}
+            <div class="nav-user">
+                <span>{{ session.get('user_name') }} ({{ session.get('user_role')|capitalize }})</span>
+                <a class="nav-logout" href="{{ url_for('logout') }}">Logout</a>
+            </div>
             {% endif %}
-            <span>User: {{ session.get('user_name') }} ({{ session.get('user_role') }})</span>
-            <a href="{{ url_for('logout') }}">Logout</a>
-        {% else %}
-            <a href="{{ url_for('login') }}">Login</a>
-            <a href="{{ url_for('register_student') }}">Student Register</a>
-            <a href="{{ url_for('register_examiner') }}">Examiner Register</a>
-        {% endif %}
-    </div>
-</div>
+        </div>
+    </nav>
+
     <div class="container">
         {% with messages = get_flashed_messages() %}
             {% if messages %}
@@ -49,9 +57,7 @@
             {% endif %}
         {% endwith %}
 
-        {% block content %}
-        
-        {% endblock %}
+        {% block content %}{% endblock %}
     </div>
 </body>
 </html>

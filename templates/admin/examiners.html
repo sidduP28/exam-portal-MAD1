@@ -3,37 +3,49 @@
 {% block content %}
 <h2>Manage Examiners</h2>
 
-<table>
-    <tr>
-        <th>ID</th>
-        <th>Name</th>
-        <th>Email</th>
-        <th>Department</th>
-        <th>Contact</th>
-        <th>Status</th>
-        <th>Actions</th>
-    </tr>
-    {% for examiner in examiners %}
-    <tr>
-        <td>{{ examiner.id }}</td>
-        <td>{{ examiner.name }}</td>
-        <td>{{ examiner.email }}</td>
-        <td>{{ examiner.department }}</td>
-        <td>{{ examiner.contact }}</td>
-        <td>{{ examiner.status }}</td>
-        <td>
-            {% if examiner.status != 'active' %}
-            <form class="inline-form" method="POST" action="{{ url_for('approve_examiner', user_id=examiner.id) }}">
-                <button type="submit">Approve</button>
-            </form>
-            {% endif %}
-            {% if examiner.status != 'deactivated' %}
-            <form class="inline-form" method="POST" action="{{ url_for('deactivate_examiner', user_id=examiner.id) }}">
-                <button type="submit">Deactivate</button>
-            </form>
-            {% endif %}
-        </td>
-    </tr>
-    {% endfor %}
-</table>
+<div class="table-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Department</th>
+                <th>Contact</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for examiner in examiners %}
+            <tr>
+                <td>{{ examiner.id }}</td>
+                <td>{{ examiner.name }}</td>
+                <td>{{ examiner.email }}</td>
+                <td>{{ examiner.department }}</td>
+                <td>{{ examiner.contact }}</td>
+                <td>{{ examiner.status }}</td>
+                <td>
+                    <div class="actions-cell">
+                        {% if examiner.status != 'active' %}
+                        <form class="inline-form" method="POST" action="{{ url_for('approve_examiner', user_id=examiner.id) }}">
+                            <button class="btn-sm" type="submit">Approve</button>
+                        </form>
+                        {% endif %}
+                        {% if examiner.status != 'deactivated' %}
+                        <form class="inline-form" method="POST" action="{{ url_for('deactivate_examiner', user_id=examiner.id) }}">
+                            <button class="btn-sm btn-secondary" type="submit">Deactivate</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="empty-state">No examiners registered yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

@@ -3,24 +3,34 @@
 {% block content %}
 <h2>My Examination Schedule</h2>
 
-<table>
-    <tr>
-        <th>Course</th>
-        <th>Examination</th>
-        <th>Type</th>
-        <th>Date</th>
-        <th>Time</th>
-        <th>Examiner</th>
-    </tr>
-    {% for b in bookings %}
-    <tr>
-        <td>{{ b.slot.examination.course.code }} - {{ b.slot.examination.course.name }}</td>
-        <td>{{ b.slot.examination.name }}</td>
-        <td>{{ b.slot.examination.exam_type }}</td>
-        <td>{{ b.slot.date }}</td>
-        <td>{{ b.slot.start_time }} - {{ b.slot.end_time }}</td>
-        <td>{{ b.slot.examiner.name }}</td>
-    </tr>
-    {% endfor %}
-</table>
+<div class="table-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>Course</th>
+                <th>Examination</th>
+                <th>Type</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Examiner</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for b in bookings %}
+            <tr>
+                <td>{{ b.slot.examination.course.code }} - {{ b.slot.examination.course.name }}</td>
+                <td>{{ b.slot.examination.name }}</td>
+                <td>{{ b.slot.examination.exam_type }}</td>
+                <td>{{ b.slot.date }}</td>
+                <td>{{ b.slot.start_time }} - {{ b.slot.end_time }}</td>
+                <td>{{ b.slot.examiner.name }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="empty-state">No scheduled examinations yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

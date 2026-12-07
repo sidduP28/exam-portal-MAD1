@@ -3,34 +3,44 @@
 {% block content %}
 <h2>All Student Bookings</h2>
 
-<table>
-    <tr>
-        <th>Booking ID</th>
-        <th>Student</th>
-        <th>Examination</th>
-        <th>Examiner</th>
-        <th>Slot Date & Time</th>
-        <th>Status</th>
-        <th>Marks</th>
-        <th>Action</th>
-    </tr>
-    {% for booking in bookings %}
-    <tr>
-        <td>{{ booking.id }}</td>
-        <td>{{ booking.student.name }} (ID: {{ booking.student.id }})</td>
-        <td>{{ booking.slot.examination.course.code }} - {{ booking.slot.examination.name }}</td>
-        <td>{{ booking.slot.examiner.name }}</td>
-        <td>{{ booking.slot.date }} ({{ booking.slot.start_time }} - {{ booking.slot.end_time }})</td>
-        <td>{{ booking.status }}</td>
-        <td>{{ booking.marks if booking.evaluated else '-' }}</td>
-        <td>
-            {% if booking.status == 'Booked' %}
-                <a class="btn" href="{{ url_for('reschedule_booking', booking_id=booking.id) }}">Reschedule</a>
+<div class="table-wrapper">
+    <table>
+        <thead>
+            <tr>
+                <th>Booking ID</th>
+                <th>Student</th>
+                <th>Examination</th>
+                <th>Examiner</th>
+                <th>Slot Date &amp; Time</th>
+                <th>Status</th>
+                <th>Marks</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for booking in bookings %}
+            <tr>
+                <td>{{ booking.id }}</td>
+                <td>{{ booking.student.name }} (ID: {{ booking.student.id }})</td>
+                <td>{{ booking.slot.examination.course.code }} - {{ booking.slot.examination.name }}</td>
+                <td>{{ booking.slot.examiner.name }}</td>
+                <td>{{ booking.slot.date }} ({{ booking.slot.start_time }} - {{ booking.slot.end_time }})</td>
+                <td>{{ booking.status }}</td>
+                <td>{{ booking.marks if booking.evaluated else '-' }}</td>
+                <td>
+                    {% if booking.status == 'Booked' %}
+                        <a class="btn btn-sm btn-secondary" href="{{ url_for('reschedule_booking', booking_id=booking.id) }}">Reschedule</a>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
             {% else %}
-                -
-            {% endif %}
-        </td>
-    </tr>
-    {% endfor %}
-</table>
+            <tr>
+                <td colspan="8" class="empty-state">No bookings found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% endblock %}

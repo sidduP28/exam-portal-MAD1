@@ -257,14 +257,23 @@ def admin_exams():
         return redirect(url_for('login'))
 
     if request.method == 'POST':
-        course_id = int(request.form['course_id'])
-        name = request.form['name'].strip()
-        exam_type = request.form['exam_type']
-        slot_creation_start = datetime.strptime(request.form['slot_creation_start'], '%Y-%m-%d').date()
-        slot_creation_end = datetime.strptime(request.form['slot_creation_end'], '%Y-%m-%d').date()
-        slot_booking_start = datetime.strptime(request.form['slot_booking_start'], '%Y-%m-%d').date()
-        slot_booking_end = datetime.strptime(request.form['slot_booking_end'], '%Y-%m-%d').date()
-        examiner_id=int(request.form['examiner_id'])
+        try:
+            course_id = int(request.form['course_id'])
+            name = request.form['name'].strip()
+            exam_type = request.form['exam_type']
+            slot_creation_start = datetime.strptime(request.form['slot_creation_start'], '%Y-%m-%d').date()
+            slot_creation_end = datetime.strptime(request.form['slot_creation_end'], '%Y-%m-%d').date()
+            slot_booking_start = datetime.strptime(request.form['slot_booking_start'], '%Y-%m-%d').date()
+            slot_booking_end = datetime.strptime(request.form['slot_booking_end'], '%Y-%m-%d').date()
+            examiner_id_raw = request.form.get('examiner_id', '').strip()
+            examiner_id = int(examiner_id_raw) if examiner_id_raw else None
+        except (ValueError, KeyError):
+            flash('Please provide valid examination details.')
+            return redirect(url_for('admin_exams'))
+
+        if not name or examiner_id is None:
+            flash('Examination name and examiner are required.')
+            return redirect(url_for('admin_exams'))
 
         if slot_creation_end < slot_creation_start:
             flash('Slot creation end date cannot be before start date.')
@@ -289,10 +298,10 @@ def admin_exams():
         db.session.commit()
         flash('Examination created successfully.')
         return redirect(url_for('admin_exams'))
-    examiners = User.query.filter_by(role='examiner',status = 'active').all()
+    examiners = User.query.filter_by(role='examiner', status='active').all()
     courses = Course.query.all()
     exams = Examination.query.all()
-    return render_template('admin/exams.html', courses=courses, exams=exams,examiners=examiners)
+    return render_template('admin/exams.html', courses=courses, exams=exams, examiners=examiners)
 
 
 @app.route('/admin/exams/edit/<int:exam_id>', methods=['GET', 'POST'])
@@ -304,14 +313,20 @@ def edit_exam(exam_id):
     exam = Examination.query.get_or_404(exam_id)
 
     if request.method == 'POST':
-        course_id = int(request.form['course_id'])
-        name = request.form['name'].strip()
-        exam_type = request.form['exam_type']
-        slot_creation_start = datetime.strptime(request.form['slot_creation_start'], '%Y-%m-%d').date()
-        slot_creation_end = datetime.strptime(request.form['slot_creation_end'], '%Y-%m-%d').date()
-        slot_booking_start = datetime.strptime(request.form['slot_booking_start'], '%Y-%m-%d').date()
-        slot_booking_end = datetime.strptime(request.form['slot_booking_end'], '%Y-%m-%d').date()
-        status = request.form['status']
+        try:
+            course_id = int(request.form['course_id'])
+            name = request.form['name'].strip()
+            exam_type = request.form['exam_type']
+            slot_creation_start = datetime.strptime(request.form['slot_creation_start'], '%Y-%m-%d').date()
+            slot_creation_end = datetime.strptime(request.form['slot_creation_end'], '%Y-%m-%d').date()
+            slot_booking_start = datetime.strptime(request.form['slot_booking_start'], '%Y-%m-%d').date()
+            slot_booking_end = datetime.strptime(request.form['slot_booking_end'], '%Y-%m-%d').date()
+            status = request.form['status']
+            examiner_id_raw = request.form.get('examiner_id', '').strip()
+            examiner_id = int(examiner_id_raw) if examiner_id_raw else None
+        except (ValueError, KeyError):
+            flash('Please provide valid examination details.')
+            return redirect(url_for('edit_exam', exam_id=exam.id))
 
         if slot_creation_end < slot_creation_start:
             flash('Slot creation end date cannot be before start date.')
@@ -329,12 +344,14 @@ def edit_exam(exam_id):
         exam.slot_booking_start = slot_booking_start
         exam.slot_booking_end = slot_booking_end
         exam.status = status
+        exam.examiner_id = examiner_id
         db.session.commit()
         flash('Examination updated successfully.')
         return redirect(url_for('admin_exams'))
 
     courses = Course.query.all()
-    return render_template('admin/edit_exam.html', exam=exam, courses=courses)
+    examiners = User.query.filter_by(role='examiner', status='active').all()
+    return render_template('admin/edit_exam.html', exam=exam, courses=courses, examiners=examiners)
 
 @app.route('/admin/exams/delete/<int:exam_id>', methods=['POST'])
 def delete_exam(exam_id):
@@ -399,10 +416,18 @@ def admin_rubrics(exam_id):
     exam = Examination.query.get_or_404(exam_id)
 
     if request.method == 'POST':
-        criterion_name = request.form['criterion_name'].strip()
-        max_marks = int(request.form['max_marks'])
-        weightage = int(request.form['weightage'])
-        description = request.form['description'].strip()
+        try:
+            criterion_name = request.form['criterion_name'].strip()
+            max_marks = int(request.form['max_marks'])
+            weightage = int(request.form['weightage'])
+            description = request.form['description'].strip()
+        except (ValueError, KeyError):
+            flash('Please enter valid numeric values for marks and weightage.')
+            return redirect(url_for('admin_rubrics', exam_id=exam.id))
+
+        if max_marks < 1 or weightage < 1 or weightage > 100:
+            flash('Max marks must be at least 1 and weightage between 1 and 100.')
+            return redirect(url_for('admin_rubrics', exam_id=exam.id))
 
         rubric = Rubric(
             examination_id=exam.id,
@@ -429,10 +454,23 @@ def edit_rubric(rubric_id):
     rubric = Rubric.query.get_or_404(rubric_id)
 
     if request.method == 'POST':
-        rubric.criterion_name = request.form['criterion_name'].strip()
-        rubric.max_marks = int(request.form['max_marks'])
-        rubric.weightage = int(request.form['weightage'])
-        rubric.description = request.form['description'].strip()
+        try:
+            criterion_name = request.form['criterion_name'].strip()
+            max_marks = int(request.form['max_marks'])
+            weightage = int(request.form['weightage'])
+            description = request.form['description'].strip()
+        except (ValueError, KeyError):
+            flash('Please enter valid numeric values for marks and weightage.')
+            return redirect(url_for('edit_rubric', rubric_id=rubric.id))
+
+        if max_marks < 1 or weightage < 1 or weightage > 100:
+            flash('Max marks must be at least 1 and weightage between 1 and 100.')
+            return redirect(url_for('edit_rubric', rubric_id=rubric.id))
+
+        rubric.criterion_name = criterion_name
+        rubric.max_marks = max_marks
+        rubric.weightage = weightage
+        rubric.description = description
         db.session.commit()
         flash('Rubric updated.')
         return redirect(url_for('admin_rubrics', exam_id=rubric.examination_id))
@@ -677,13 +715,21 @@ def examiner_slots():
     examiner_id = session['user_id']
 
     if request.method == 'POST':
-        examination_id = int(request.form['examination_id'])
-        slot_date = datetime.strptime(request.form['date'], '%Y-%m-%d').date()
-        start_time = request.form['start_time'].strip()
-        end_time = request.form['end_time'].strip()
-        max_capacity = int(request.form['max_capacity'])
+        try:
+            examination_id = int(request.form['examination_id'])
+            slot_date = datetime.strptime(request.form['date'], '%Y-%m-%d').date()
+            start_time = request.form['start_time'].strip()
+            end_time = request.form['end_time'].strip()
+            max_capacity = int(request.form['max_capacity'])
+        except (ValueError, KeyError):
+            flash('Please provide valid slot details.')
+            return redirect(url_for('examiner_slots'))
 
         exam = Examination.query.get_or_404(examination_id)
+
+        if exam.examiner_id is not None and exam.examiner_id != examiner_id:
+            flash('You are not assigned to this examination.')
+            return redirect(url_for('examiner_slots'))
 
         if exam.status != 'Slot Creation' or today < exam.slot_creation_start or today > exam.slot_creation_end:
             flash('Slot can not be created.')
@@ -712,7 +758,7 @@ def examiner_slots():
         flash('Slot created successfully.')
         return redirect(url_for('examiner_slots'))
 
-    all_exams = Examination.query.filter_by(examiner_id=examiner_id)
+    all_exams = Examination.query.filter_by(examiner_id=examiner_id).all()
     open_exams = []
     for exam in all_exams:
         if exam.status == 'Slot Creation' and exam.slot_creation_start <= today <= exam.slot_creation_end:
@@ -745,10 +791,14 @@ def edit_slot(slot_id):
             return redirect(url_for('examiner_slots'))
 
     if request.method == 'POST':
-        slot_date = datetime.strptime(request.form['date'], '%Y-%m-%d').date()
-        start_time = request.form['start_time'].strip()
-        end_time = request.form['end_time'].strip()
-        max_capacity = int(request.form['max_capacity'])
+        try:
+            slot_date = datetime.strptime(request.form['date'], '%Y-%m-%d').date()
+            start_time = request.form['start_time'].strip()
+            end_time = request.form['end_time'].strip()
+            max_capacity = int(request.form['max_capacity'])
+        except (ValueError, KeyError):
+            flash('Please provide valid slot details.')
+            return redirect(url_for('edit_slot', slot_id=slot.id))
 
         if end_time <= start_time:
             flash('End time must be after start time.')
@@ -838,29 +888,33 @@ def evaluate_booking(booking_id):
     rubrics = Rubric.query.filter_by(examination_id=booking.slot.examination_id).all()
 
     if request.method == 'POST':
-        remarks_text = request.form['remarks'].strip()
+        remarks_text = request.form.get('remarks', '').strip()
         total_marks = 0.0
 
-        if len(rubrics) > 0:
-            parts = []
-            for rubric in rubrics:
-                field_name = 'rubric_' + str(rubric.id)
-                score = float(request.form[field_name])
-                if score < 0 or score > rubric.max_marks:
-                    flash('Marks for ' + rubric.criterion_name + ' must be between 0 and ' + str(rubric.max_marks) + '.')
-                    return redirect(url_for('evaluate_booking', booking_id=booking.id))
-                total_marks = total_marks + score
-                parts.append(rubric.criterion_name + ': ' + str(score) + '/' + str(rubric.max_marks))
+        try:
+            if len(rubrics) > 0:
+                parts = []
+                for rubric in rubrics:
+                    field_name = 'rubric_' + str(rubric.id)
+                    score = float(request.form[field_name])
+                    if score < 0 or score > rubric.max_marks:
+                        flash('Marks for ' + rubric.criterion_name + ' must be between 0 and ' + str(rubric.max_marks) + '.')
+                        return redirect(url_for('evaluate_booking', booking_id=booking.id))
+                    total_marks = total_marks + score
+                    parts.append(rubric.criterion_name + ': ' + str(score) + '/' + str(rubric.max_marks))
 
-            booking.marks = total_marks
-            booking.remarks = 'Rubric Scores: ' + ', '.join(parts) + ' | Remarks: ' + remarks_text
-        else:
-            total_marks = float(request.form['total_marks'])
-            if total_marks < 0:
-                flash('Total marks cannot be negative.')
-                return redirect(url_for('evaluate_booking', booking_id=booking.id))
-            booking.marks = total_marks
-            booking.remarks = remarks_text
+                booking.marks = total_marks
+                booking.remarks = 'Rubric Scores: ' + ', '.join(parts) + ' | Remarks: ' + remarks_text
+            else:
+                total_marks = float(request.form['total_marks'])
+                if total_marks < 0:
+                    flash('Total marks cannot be negative.')
+                    return redirect(url_for('evaluate_booking', booking_id=booking.id))
+                booking.marks = total_marks
+                booking.remarks = remarks_text
+        except (ValueError, KeyError):
+            flash('Please enter valid numeric marks.')
+            return redirect(url_for('evaluate_booking', booking_id=booking.id))
 
         booking.evaluated = True
         booking.status = 'Completed'
@@ -868,7 +922,27 @@ def evaluate_booking(booking_id):
         flash('Evaluation submitted successfully.')
         return redirect(url_for('examiner_bookings'))
 
-    return render_template('examiner/evaluate_booking.html', booking=booking, rubrics=rubrics)
+    existing_remarks = ''
+    existing_scores = {}
+    if booking.evaluated and booking.remarks:
+        if ' | Remarks: ' in booking.remarks:
+            scores_part, existing_remarks = booking.remarks.split(' | Remarks: ', 1)
+            scores_part = scores_part.replace('Rubric Scores: ', '', 1)
+            for item in scores_part.split(', '):
+                if ': ' in item:
+                    cname, cscore = item.rsplit(': ', 1)
+                    if '/' in cscore:
+                        existing_scores[cname] = cscore.split('/', 1)[0]
+        else:
+            existing_remarks = booking.remarks
+
+    return render_template(
+        'examiner/evaluate_booking.html',
+        booking=booking,
+        rubrics=rubrics,
+        existing_remarks=existing_remarks,
+        existing_scores=existing_scores
+    )
 
 
 #student routes====================================================================================================================================
@@ -977,12 +1051,12 @@ def book_slot(slot_id):
 
 @app.route('/student/bookings')
 def student_bookings():
-    if 'user_id' not in session or session['user_role']!='student':
+    if 'user_id' not in session or session['user_role'] != 'student':
         flash('Please log in as Student to view this page')
         return redirect(url_for('login'))
-    student_id=session['user_id']
-    bookings=Booking.query.filter_by(student_id=student_id,status='Booked').all()
-    return render_template('student/bookings.html',bookings=bookings,today=date.today())
+    student_id = session['user_id']
+    bookings = Booking.query.filter_by(student_id=student_id).order_by(Booking.booking_date.desc()).all()
+    return render_template('student/bookings.html', bookings=bookings, today=date.today())
 
 @app.route('/student/bookings/cancel/<int:booking_id>',methods=['POST'])
 def cancel_booking(booking_id):

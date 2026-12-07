@@ -2,26 +2,34 @@
 
 {% block content %}
 <h2>Reschedule Booking #{{ booking.id }}</h2>
-<p>
-    <strong>Student:</strong> {{ booking.student.name }}<br>
-    <strong>Examination:</strong> {{ booking.slot.examination.name }}<br>
-    <strong>Current Slot:</strong> {{ booking.slot.date }} ({{ booking.slot.start_time }} - {{ booking.slot.end_time }}) with {{ booking.slot.examiner.name }}
-</p>
 
-{% if available_slots %}
-<form method="POST" action="{{ url_for('reschedule_booking', booking_id=booking.id) }}">
-    <label for="new_slot_id">Select New Available Slot</label>
-    <select id="new_slot_id" name="new_slot_id" required>
-        {% for s in available_slots %}
-        <option value="{{ s.id }}">{{ s.date }} ({{ s.start_time }} - {{ s.end_time }}) | {{ s.examiner.name }} | Seats: {{ s.available_seats }}</option>
-        {% endfor %}
-    </select>
+<div class="card form-card">
+    <div class="info-box">
+        <strong>Student:</strong> {{ booking.student.name }}<br>
+        <strong>Examination:</strong> {{ booking.slot.examination.name }}<br>
+        <strong>Current Slot:</strong> {{ booking.slot.date }} ({{ booking.slot.start_time }} - {{ booking.slot.end_time }}) with {{ booking.slot.examiner.name }}
+    </div>
 
-    <button type="submit">Confirm Reschedule</button>
-    <a class="btn" href="{{ url_for('admin_bookings') }}">Cancel</a>
-</form>
-{% else %}
-<p>No other available slots exist for this examination.</p>
-<a class="btn" href="{{ url_for('admin_bookings') }}">Back</a>
-{% endif %}
+    {% if available_slots %}
+    <form method="POST" action="{{ url_for('reschedule_booking', booking_id=booking.id) }}">
+        <div class="form-group">
+            <label for="new_slot_id">Select New Available Slot</label>
+            <select id="new_slot_id" name="new_slot_id" required>
+                {% for s in available_slots %}
+                <option value="{{ s.id }}">{{ s.date }} ({{ s.start_time }} - {{ s.end_time }}) | {{ s.examiner.name }} | Seats: {{ s.available_seats }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-actions">
+            <button type="submit">Confirm Reschedule</button>
+            <a class="btn btn-secondary" href="{{ url_for('admin_bookings') }}">Cancel</a>
+        </div>
+    </form>
+    {% else %}
+    <p>No other available slots exist for this examination.</p>
+    <div class="form-actions">
+        <a class="btn btn-secondary" href="{{ url_for('admin_bookings') }}">Back</a>
+    </div>
+    {% endif %}
+</div>
 {% endblock %}
