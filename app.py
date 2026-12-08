@@ -1,11 +1,32 @@
+import os
+from pathlib import Path
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, User, Course, Examination, Rubric, Slot, Booking
 from datetime import datetime, date
 
+
+def load_env(env_path='.env'):
+    """Load key=value pairs from a local .env file into os.environ if unset."""
+    path = Path(__file__).resolve().parent / env_path
+    if not path.exists():
+        return
+    for raw_line in path.read_text(encoding='utf-8').splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
+
+
+load_env()
+
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'emp-secret-key-exam'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///emp.db'
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'emp-secret-key-exam')
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('SQLALCHEMY_DATABASE_URI', 'sqlite:///emp.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(app)
@@ -13,12 +34,13 @@ db.init_app(app)
 #admin creation
 with app.app_context():
     db.create_all()
-    admin = User.query.filter_by(email='admin@emp.com').first()
+    admin_email = os.environ.get('ADMIN_EMAIL', 'admin@emp.com').strip().lower()
+    admin = User.query.filter_by(email=admin_email).first()
     if admin is None:
         admin_user = User(
-            name='Admin',
-            email='admin@emp.com',
-            password=generate_password_hash('admin123'),
+            name=os.environ.get('ADMIN_NAME', 'Admin'),
+            email=admin_email,
+            password=generate_password_hash(os.environ.get('ADMIN_PASSWORD', 'admin123')),
             role='admin',
             status='active',
             department='Administration',
@@ -1123,4 +1145,5 @@ def student_profile():
     return render_template('student/profile.html', user=user)
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    debug_mode = os.environ.get('FLASK_DEBUG', 'True').lower() in ('1', 'true', 'yes')
+    app.run(debug=debug_mode)
